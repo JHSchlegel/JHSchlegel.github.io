@@ -3,6 +3,8 @@ draft: true
 title: "Diffusion Models as Stochastic Differential Equations"
 categories:
   - Machine Learning
+  - Deep Learning
+  - Diffusion Models
 author: "Jan Schlegel"
 date: "2025-06-03"
 format:

@@ -1,447 +1,445 @@
 ---
-draft: true
-title: "Covariance Shrinkage: From Linear Shrinkage to Random Matrix Theory"
+title: "Honey, I Shrunk the Covariance Matrix"
 categories:
   - Quantitative Finance
-image: "thumbnail.webp"
-description: "When the number of variables rivals the sample size, the sample covariance matrix falls apart. Linear shrinkage, Marchenko-Pastur, and nonlinear shrinkage put it back together."
-abstract: "In high-dimensional regimes where the number of variables $N$ is comparable to the sample size $T$, the sample covariance matrix is known to be an ill-conditioned and noisy estimator of the population covariance. This post provides a rigorous mathematical treatment of covariance shrinkage, exploring the bias-variance tradeoff inherent in linear shrinkage estimators (Ledoit-Wolf). We further ground these methods in Random Matrix Theory, specifically the Marchenko-Pastur law, to characterize the asymptotic behavior of eigenvalues. Finally, we introduce and implement Nonlinear Shrinkage (Ledoit-Wolf 2020), which applies a non-linear transformation to the sample eigenvalues based on the estimation of the Stieltjes transform. Simulation studies demonstrate the efficacy of these methods in recovering true spectral properties."
+  - Statistics
+image: "thumbnail-shrinkage.webp"
+description: "Why the sample covariance matrix fails when there are many variables, and how shrinkage repairs it."
+abstract: "With many variables and limited data, the sample covariance matrix is mostly noise. This post shows what goes wrong with its eigenvalues and how linear and nonlinear shrinkage correct them."
 author: "Jan Schlegel"
 date: "2025-11-23"
 bibliography: references.bib
 format:
   html:
-    code-fold: true
     toc: true
     toc-depth: 3
     number-sections: true
+execute:
+  echo: false
+fig-dpi: 150
+fig-format: png
 jupyter: python3
 ---
 
 ```{python}
-#| echo: false
+#| output: false
+
 import numpy as np
-import pandas as pd
-import plotnine as pn
-from scipy import linalg, stats
-from plotnine import *
-from IPython.display import display
+import matplotlib.pyplot as plt
 
-np.random.seed(42)
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
 
-THEME_ACADEMIC = pn.theme(
-    text=pn.element_text(family="monospace"),
-    plot_title=pn.element_text(weight="bold", size=11, ha="center"),
-    legend_text=pn.element_text(size=9),
-    legend_title=pn.element_text(size=9, hjust=0.5),
-    panel_background=pn.element_rect(fill="white"),
-    panel_border=pn.element_rect(color="grey", size=0.5),
-    axis_ticks=pn.element_line(color="grey"),
-    panel_grid_major=pn.element_line(color="grey", size=0.1, alpha=0.3),
-    panel_grid_minor=pn.element_blank(),
-    legend_background=pn.element_rect(fill="white", color=None),
-    legend_key=pn.element_rect(fill="white", color=None),
-    legend_key_size=14,
-    legend_position="bottom",
-    legend_direction="horizontal",
-    plot_margin=0.02,
-    figure_size=(7, 4),
-    axis_title=element_text(size=10),
-    axis_text=element_text(size=9),
-    panel_spacing=0.15,
-)
-
-PALETTE = [
-    "#8F44FFFF", "#00A1D5FF", "#B24745FF", "#79AF97FF", "#6A6599FF",
-    "#80796BFF", "#FFC107FF", "#00C49AFF", "#FF7043FF", "#003366FF",
-]
+plt.rcParams.update({
+    "figure.dpi": 150,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.edgecolor": INK,
+    "axes.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
+})
 ```
 
-## Introduction
+## The Problem
 
-The estimation of the covariance matrix $\Sigma \in \mathbb{R}^{N \times N}$ is a fundamental problem in multivariate statistics, essential for portfolio optimization, risk management, and dimensionality reduction. The standard estimator, the sample covariance matrix $S$, is unbiased and converges to $\Sigma$ as the sample size $T \to \infty$ while $N$ remains fixed. However, in modern applications such as genomics and finance, we often face the "large $N$, small $T$" regime, or more generally, the asymptotic regime where both $N, T \to \infty$ such that $N/T \to q \in (0, \infty)$.
+A covariance matrix of $N$ variables has $N(N+1)/2$ distinct entries. For 500 stocks that is 125,250 numbers, and two years of daily returns give only about 500 observations of each stock to estimate them from. The same problem arises in genomics, where thousands of genes are measured on a few hundred patients. Shrinkage is a way to deal with this, and the title of this post is borrowed from one of the papers that made it popular in finance [@ledoit2004honey].
 
-In this regime, $S$ becomes ill-conditioned or singular (if $N > T$). Even when invertible, its eigenvalues are systematically distorted: small eigenvalues are underestimated, and large eigenvalues are overestimated. This phenomenon is rigorously described by Random Matrix Theory (RMT).
+::: callout-note
+### Definition (Sample covariance matrix)
 
-This post explores three major approaches to mitigate these issues. Linear shrinkage [@ledoit2004well] pulls the sample covariance towards a structured target to reduce estimation variance at the cost of some bias. Spectral analysis via the Marchenko-Pastur law [@marchenko1967distribution] characterizes the limiting distribution of eigenvalues to understand the nature and magnitude of the distortion. Nonlinear shrinkage [@ledoit2020power] then uses this spectral understanding to optimally correct each eigenvalue individually, recovering the population spectrum far more accurately than any linear method can.
-
-## Linear Shrinkage Estimation
-
-Let $X$ be a $T \times N$ matrix of i.i.d. observations with mean zero and covariance $\Sigma$. The sample covariance matrix is $S = \frac{1}{T} X^\top X$. While $\mathbb{E}[S] = \Sigma$, the variance of the entries of $S$ can be large when $T$ is not sufficiently larger than $N$. Linear shrinkage proposes an estimator $\hat{\Sigma}_{shrink}$ that is a convex combination of the sample covariance $S$ and a highly structured target estimator $F$ (e.g., the identity matrix scaled by average variance):
+Let $x_1, \dots, x_T \in \mathbb{R}^N$ be independent observations with mean zero and covariance matrix $\Sigma$. The **sample covariance matrix** is
 
 $$
-\hat{\Sigma}_{shrink} = \delta F + (1 - \delta) S, \quad \delta \in [0, 1]
+S = \frac{1}{T} \sum_{t=1}^{T} x_t x_t^\top .
 $$
 
-The shrinkage intensity $\delta$ controls the balance between the two components. The sample covariance $S$ has zero bias but high variance, while the target $F$ has high bias but low variance (it has few parameters). The shrinkage estimator $\hat{\Sigma}_{shrink}$ balances bias and variance to minimize the Mean Squared Error.
+We write $c = N/T$ for the number of variables per observation.
+:::
 
-@ledoit2004well derived the optimal $\delta^*$ that minimizes the expected Frobenius norm of the error:
+Every entry of $S$ is an unbiased estimate of the corresponding entry of $\Sigma$. The trouble only shows when we look at the matrix as a whole, through its eigenvalues. Each eigenvalue is the variance of the data in one direction, the direction of its eigenvector.
 
-$$
-\delta^* = \frac{\mathbb{E}[\| S - \Sigma \|_F^2]}{\mathbb{E}[\| S - F \|_F^2]}
-$$
-
-Intuitively, this ratio represents the variance of the sample covariance divided by the total mean squared error of the sample covariance relative to the target. While this formula depends on the unknown true covariance $\Sigma$, @ledoit2004well derived consistent estimators for the numerator and denominator using only the sample data $X$. By estimating the asymptotic variance of the entries of $S$, we can compute a practical $\hat{\delta}^*$ without ever knowing $\Sigma$.
+@fig-spread shows the simplest possible case. The variables are independent with variance one, so $\Sigma$ is the identity matrix and every true eigenvalue equals 1. With plenty of data the sample eigenvalues are close to 1, but they drift apart as $c$ grows. At $c = 1$, the case of our 500 stocks, the smallest are practically zero and the largest are almost four times too big.
 
 ```{python}
-#| echo: true
-def ledoit_wolf_shrinkage(X):
-    """
-    Computes the Ledoit-Wolf shrinkage estimator towards the identity matrix.
-    """
-    T, N = X.shape
-    S = np.cov(X, rowvar=False)
+#| label: fig-spread
+#| fig-cap: "The eigenvalues of $S$ for $N = 200$ independent variables with variance one, as the sample shrinks from $T = 20{,}000$ to $T = 200$ observations. Each line is one eigenvalue, coloured by rank. All true eigenvalues equal 1 (dashed)."
 
-    # Target F: Identity scaled by average variance
-    mu = np.trace(S) / N
-    F = mu * np.eye(N)
-
-    X_c = X - X.mean(axis=0)
-    cov = S
-
-    # d2: squared Frobenius distance between S and F
-    d2 = np.sum((cov - F)**2)
-
-    # b2: estimated asymptotic variance of S
-    b2 = 0
-    for i in range(T):
-        x_i = X_c[i, :].reshape(-1, 1)
-        diff = x_i @ x_i.T - cov
-        b2 += np.sum(diff**2)
-
-    b2 = b2 / (T**2)
-    b2 = min(b2, d2)
-
-    delta = b2 / d2
-    shrunk_cov = delta * F + (1 - delta) * cov
-
-    return shrunk_cov, delta
-```
-
-To visualize what linear shrinkage does, the heatmaps below compare the sample covariance and the shrunk covariance for a small banded covariance structure with $N = 10$ and $T = 20$. The sample covariance exhibits noisy off-diagonal elements, while the shrunk version dampens this noise and preserves the underlying structure.
-
-```{python}
-#| fig-align: center
-#| echo: true
-
-N_small = 10
-T_small = 20
-Sigma_small = np.zeros((N_small, N_small))
-for i in range(N_small):
-    for j in range(N_small):
-        if abs(i-j) < 3:
-            Sigma_small[i, j] = 0.8**abs(i-j)
-
-X_small = np.random.multivariate_normal(np.zeros(N_small), Sigma_small, T_small)
-S_small = np.cov(X_small, rowvar=False)
-S_lw_small, delta_small = ledoit_wolf_shrinkage(X_small)
-
-def melt_matrix(M, name):
-    df = pd.DataFrame(M)
-    df['Row'] = range(M.shape[0])
-    df = df.melt(id_vars='Row', var_name='Col', value_name='Value')
-    df['Type'] = name
-    return df
-
-df_heat = pd.concat([
-    melt_matrix(S_small, "Sample Covariance"),
-    melt_matrix(S_lw_small, f"Shrunk (δ = {delta_small:.2f})")
+N = 200
+rng = np.random.default_rng(3)
+X = rng.standard_normal((20_000, N))
+ratios = np.linspace(0.01, 1, 100)
+eigenvalues = np.array([
+    np.linalg.eigvalsh(X[:T].T @ X[:T] / T) for T in np.round(N / ratios).astype(int)
 ])
 
-display(
-    ggplot(df_heat, aes(x='Col', y='Row', fill='Value'))
-    + geom_tile()
-    + facet_wrap('~Type')
-    + scale_fill_cmap(name='viridis')
-    + scale_y_reverse()
-    + labs(x="", y="")
-    + THEME_ACADEMIC
-    + theme(
-        figure_size=(7, 3),
-        strip_text=element_text(size=10, weight="bold"),
-    )
-)
+fig, ax = plt.subplots(figsize=(9, 4.4))
+for k in range(N):
+    ax.plot(ratios, eigenvalues[:, k], color=plt.cm.viridis(k / (N - 1)), lw=0.7, alpha=0.8)
+ax.axhline(1, color=INK, lw=1.2, ls="--")
+ax.set(xlabel="$c = N/T$", ylabel="Eigenvalues of $S$", xlim=(0, 1), ylim=(0, 4))
+plt.show()
 ```
 
-## The Marchenko-Pastur Law
+## What Noise Does to Eigenvalues
 
-When $N$ and $T$ are both large, the eigenvalues of the sample covariance matrix $S$ of a random matrix $X$ with i.i.d. entries (mean 0, variance $\sigma^2$) are not concentrated around $\sigma^2$. Instead, they spread out according to a deterministic probability density function known as the Marchenko-Pastur law [@marchenko1967distribution].
-
-Let $q = T/N$. If $q \ge 1$, the eigenvalues $\lambda$ of $S$ are distributed on the interval $[\lambda_-, \lambda_+]$ with density:
+The direction of the error is no accident. The largest eigenvalue of $S$ is the largest sample variance over all directions,
 
 $$
-f(\lambda) = \frac{T}{N} \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2\pi \sigma^2 \lambda} \mathbb{1}_{[\lambda_-, \lambda_+]}
+\lambda_{\max}(S) = \max_{\|v\| = 1} v^\top S v .
 $$
 
-where the spectral bounds are:
+Taking the maximum picks out the direction in which the noise happens to be largest, so $\mathbb{E}[\lambda_{\max}(S)] \geq \lambda_{\max}(\Sigma)$. The same argument with the minimum gives $\mathbb{E}[\lambda_{\min}(S)] \leq \lambda_{\min}(\Sigma)$. Large eigenvalues come out too large and small ones too small, while their average stays right, because the trace of $S$ is unbiased.
+
+For pure noise we even know the exact shape of the spread [@marchenko1967distribution].
+
+::: {.callout-note .proposition icon="false"}
+### Theorem (Marchenko-Pastur law)
+
+Let the $N$ variables be independent and identically distributed with mean zero and variance $\sigma^2$, and let $N, T \to \infty$ with $N/T \to c \in (0, 1]$. Then, with probability 1, the distribution of the eigenvalues of $S$ converges to the distribution with density
 
 $$
-\lambda_{\pm} = \sigma^2 \left( 1 \pm \sqrt{\frac{N}{T}} \right)^2
-$$
+f(\lambda) = \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2 \pi \sigma^2 c \, \lambda},
+\qquad \lambda_- \leq \lambda \leq \lambda_+,
+$$ {#eq-mp}
 
-If $N > T$ ($q < 1$), there is an additional point mass at zero of weight $1 - T/N$. This distribution explains why sample covariance matrices appear to have "structure" (large leading eigenvalues) even when the data is pure noise.
+where $\lambda_\pm = \sigma^2 (1 \pm \sqrt{c})^2$. If $c > 1$, the same density holds together with a point mass of $1 - 1/c$ at zero.
+:::
 
-The intuition is straightforward. The sample covariance matrix is constructed to fit the data $X$. Even if $X$ is pure noise, there will always be random directions in the high-dimensional space along which the variance of the projected data is larger than average, and others where it is smaller. When $N$ is large relative to $T$, the eigendecomposition has many degrees of freedom to find these spurious correlations. The largest sample eigenvalues systematically overestimate the true variance (they capture noise as signal), and the smallest eigenvalues underestimate it. This results in the spectral "smearing" that the Marchenko-Pastur law describes.
+Only the ratio $c$ matters, not $N$ and $T$ separately. More data does not help if the number of variables grows along with it. The spread is also large for ratios that look harmless: with ten observations per variable, $c = 0.1$, the eigenvalues still range from about 0.47 to 1.73.
+
+The point mass for $c > 1$ has a simple reason. $S$ is a sum of $T$ matrices of rank one, so at least $N - T$ of its eigenvalues are exactly zero, and $S$ cannot be inverted.
 
 ```{python}
-#| echo: true
-def marchenko_pastur_pdf(var, q, pts=1000):
-    """Generates the Marchenko-Pastur PDF."""
-    ratio = 1/q
-    lambda_min = var * (1 - np.sqrt(ratio))**2
-    lambda_max = var * (1 + np.sqrt(ratio))**2
-    x = np.linspace(lambda_min, lambda_max, pts)
-    y = (1 / (2 * np.pi * var * ratio * x)) * np.sqrt(
-        (lambda_max - x) * (x - lambda_min)
-    )
-    y = np.nan_to_num(y)
-    return pd.DataFrame({'x': x, 'y': y})
+#| label: fig-mp
+#| fig-cap: "Eigenvalues of $S$ for $N = 1{,}000$ independent variables with variance one (histograms) and the Marchenko-Pastur density (lines). All true eigenvalues equal 1 (dashed)."
+
+def marchenko_pastur(x, c):
+    lower, upper = (1 - np.sqrt(c)) ** 2, (1 + np.sqrt(c)) ** 2
+    return np.sqrt(np.clip((upper - x) * (x - lower), 0, None)) / (2 * np.pi * c * x)
+
+N = 1000
+rng = np.random.default_rng(5)
+fig, axes = plt.subplots(1, 3, figsize=(9, 3.4), sharex=True, gridspec_kw={"wspace": 0.12})
+for ax, c, color in zip(axes, (0.1, 0.25, 0.5), (TEAL, BLUE, RED)):
+    T = round(N / c)
+    X = rng.standard_normal((T, N))
+    lower, upper = (1 - np.sqrt(c)) ** 2, (1 + np.sqrt(c)) ** 2
+    ax.hist(np.linalg.eigvalsh(X.T @ X / T), bins=np.linspace(lower, upper, 36),
+            density=True, color=color, alpha=0.3)
+    grid = np.linspace(lower, upper, 600)
+    ax.plot(grid, marchenko_pastur(grid, c), color=color, lw=1.8)
+    ax.axvline(1, color=INK, lw=1, ls="--")
+    ax.set(xlabel=r"$\lambda$", title=f"$c = {c}$", xlim=(0, 3), ylim=(0, None))
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+plt.show()
 ```
 
-The plot below demonstrates this for $N = 200$, $T = 1000$, with all true eigenvalues equal to 1. The histogram of sample eigenvalues matches the theoretical Marchenko-Pastur curve almost perfectly. Note that while every true eigenvalue is exactly 1.0, the sample eigenvalues range from roughly 0.6 to 1.5.
+Real data are not pure noise, but the distortion works the same way when the true eigenvalues differ: on average, the sample eigenvalues are more spread out than the true ones. Shrinkage pulls them back together.
+
+## Linear Shrinkage
+
+The simplest repair is to pull $S$ towards a matrix that is certainly wrong but contains almost no noise. The usual choice is a multiple of the identity matrix with the same average variance [@ledoit2004well].
+
+::: callout-note
+### Definition (Linear shrinkage)
+
+Let $m = \operatorname{tr}(S)/N$ be the average eigenvalue of $S$. For a **shrinkage intensity** $\delta \in [0, 1]$, the linear shrinkage estimator is
+
+$$
+\hat\Sigma_\delta = (1 - \delta) \, S + \delta \, m I .
+$$
+:::
+
+In terms of eigenvalues this is easy to read. The eigenvectors of $S$ stay as they are, and every eigenvalue moves towards the average by the same factor,
+
+$$
+\lambda_i \; \longmapsto \; (1 - \delta) \, \lambda_i + \delta \, m .
+$$ {#eq-linear}
+
+With $\delta = 0$ we keep the sample covariance matrix, which is unbiased but noisy. With $\delta = 1$ we keep only the average variance, which is stable but ignores everything else in the data. The best choice lies in between.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition (Optimal intensity)
+
+Let $\mu = \operatorname{tr}(\Sigma)/N$, and let $\|\cdot\|_F$ be the Frobenius norm. If we shrink towards $\mu I$, the expected error $\mathbb{E}\,\|(1-\delta) S + \delta \mu I - \Sigma\|_F^2$ is smallest at
+
+$$
+\delta^* = \frac{\beta^2}{\alpha^2 + \beta^2},
+\qquad \beta^2 = \mathbb{E}\,\|S - \Sigma\|_F^2,
+\quad \alpha^2 = \|\Sigma - \mu I\|_F^2 .
+$$
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Split the error into a random part and a fixed part,
+
+$$
+(1-\delta) S + \delta \mu I - \Sigma = (1-\delta)(S - \Sigma) + \delta (\mu I - \Sigma) .
+$$
+
+Since $\mathbb{E}[S] = \Sigma$, the cross term vanishes when we square and take expectations. This leaves
+
+$$
+(1-\delta)^2 \beta^2 + \delta^2 \alpha^2 ,
+$$
+
+where the first term is variance and the second is squared bias. Setting the derivative $-2(1-\delta)\beta^2 + 2\delta\alpha^2$ to zero gives $\delta^*$. The second derivative is $2(\alpha^2 + \beta^2) > 0$, so this is the minimum.
+:::
+
+The formula says what we would hope for. We shrink more when $S$ is noisy ($\beta^2$ large) and less when the true matrix is far from the target ($\alpha^2$ large). Both quantities depend on the unknown $\Sigma$, but @ledoit2004well show how to estimate them from the data. In Python, `sklearn.covariance.LedoitWolf` does this in one line.
 
 ```{python}
-#| fig-align: center
-#| echo: true
+#| label: fig-intensity
+#| fig-cap: "Expected error of linear shrinkage relative to $\\|\\Sigma\\|_F^2$, for normally distributed data with $N = 200$. One fifth of the true eigenvalues equal 1, two fifths equal 3 and two fifths equal 10. The dots mark the optimal intensity $\\delta^*$."
 
-N = 200
-T = 1000
-sigma_sq = 1.0
+true_values = np.repeat([1, 3, 10], [40, 80, 80])
+alpha2 = np.sum((true_values - true_values.mean()) ** 2)
+size = np.sum(true_values**2)
+delta = np.linspace(0, 1, 400)
 
-X_noise = np.random.normal(0, np.sqrt(sigma_sq), (T, N))
-S_noise = np.cov(X_noise, rowvar=False)
-evals_noise = np.linalg.eigvalsh(S_noise)
-mp_dist = marchenko_pastur_pdf(sigma_sq, q=T/N)
-
-df_evals = pd.DataFrame({'eigenvalue': evals_noise})
-
-display(
-    ggplot()
-    + geom_histogram(
-        aes(x='eigenvalue', y='stat(density)'),
-        data=df_evals,
-        bins=30,
-        fill=PALETTE[1],
-        alpha=0.7,
-        color="white",
-    )
-    + geom_line(
-        aes(x='x', y='y'),
-        data=mp_dist,
-        color=PALETTE[2],
-        size=1.5,
-    )
-    + labs(
-        title="Sample Eigenvalues vs. Marchenko-Pastur Density",
-        x="Eigenvalue",
-        y="Density",
-    )
-    + THEME_ACADEMIC
-)
+fig, ax = plt.subplots(figsize=(9, 4.2))
+for c, color in zip((0.25, 0.5, 1, 2), (TEAL, BLUE, AMBER, RED)):
+    beta2 = (size + true_values.sum() ** 2) / (len(true_values) / c)
+    error = lambda d: ((1 - d) ** 2 * beta2 + d**2 * alpha2) / size
+    best = beta2 / (alpha2 + beta2)
+    ax.plot(delta, error(delta), color=color, lw=1.8)
+    ax.plot(best, error(best), "o", color=color, ms=7, mec="white", mew=1.2, zorder=3)
+    ax.annotate(f"$c = {c}$", (0, error(0)), xytext=(8, 4), textcoords="offset points", color=INK)
+ax.set(xlabel=r"Shrinkage intensity $\delta$", ylabel="Expected error", xlim=(0, 1), ylim=(0, 1.6))
+plt.show()
 ```
 
-## Nonlinear Shrinkage Estimation
+@fig-intensity shows how much there is to gain. The scarcer the data, the higher the error of the sample covariance matrix at $\delta = 0$, and the further the optimum moves to the right.
 
-Linear shrinkage is limited because it applies the same shrinkage intensity to all eigenvalues, pulling them uniformly towards the mean. But RMT tells us that the distortion is not uniform: small sample eigenvalues are biased downwards and large ones upwards, and the degree of bias depends on where the eigenvalue sits in the spectrum. A more optimal approach applies a non-linear transformation $\phi(\lambda_i)$ to each sample eigenvalue $\lambda_i$ individually.
+But linear shrinkage does not really address the distortion from the last chapter. @eq-linear applies one factor to all eigenvalues, while the Marchenko-Pastur law tells us that the error of an eigenvalue depends on where it sits: how far it is from the edge of the spectrum and how many others are close to it. One number cannot correct all of them.
 
-@ledoit2020power developed a method to estimate this optimal non-linear shrinkage formula. The key quantity is the Stieltjes transform $m(z)$ of the limiting spectral distribution of the sample covariance matrix. For a complex number $z \in \mathbb{C}^+$:
+## Nonlinear Shrinkage
+
+So we give every eigenvalue its own correction. We still keep the eigenvectors $u_1, \dots, u_N$ of $S$, since without further knowledge about $\Sigma$ there is no reason to prefer other directions, and look for the best eigenvalues to go with them.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition (Best possible eigenvalues)
+
+Among all matrices of the form $\sum_i d_i \, u_i u_i^\top$, the one closest to $\Sigma$ in Frobenius norm has
 
 $$
-m(z) = \int \frac{1}{\lambda - z} dF(\lambda)
+d_i^* = u_i^\top \Sigma \, u_i .
 $$
+:::
 
-The optimal non-linear shrinkage formula for the eigenvalues is then:
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
 
-$$
-d_i^* = \frac{\lambda_i}{|1 - q^{-1} - q^{-1} \lambda_i \breve{m}(\lambda_i)|^2}
-$$
+The matrices $u_i u_i^\top$ are orthonormal with respect to the inner product $\langle A, B \rangle = \operatorname{tr}(A^\top B)$, which induces the Frobenius norm. The closest point is the orthogonal projection of $\Sigma$ onto their span, with coefficients $\langle u_i u_i^\top, \Sigma \rangle = u_i^\top \Sigma \, u_i$.
+:::
 
-where $\breve{m}(\lambda) = \lim_{\eta \to 0^+} m(\lambda + i\eta)$ is the boundary value of the Stieltjes transform on the real axis. The "Direct Kernel" method estimates $\breve{m}(\lambda)$ directly from the sample eigenvalues using a Cauchy kernel, avoiding numerical inversion of the QuEST function. In practice, the implementation proceeds in three steps. First, compute the eigendecomposition of $S$ to obtain eigenvalues $\lambda_i$ and eigenvectors $u_i$. Second, estimate the Stieltjes transform at each sample eigenvalue using the kernel estimator $\hat{m}(\lambda_i) = \frac{1}{N} \sum_j \frac{1}{\lambda_j - \lambda_i - ih}$ where $h$ is a bandwidth parameter. Third, apply the correction formula to map each $\lambda_i$ to $d_i^*$ and reconstruct the estimator as $\hat{\Sigma}_{nl} = \sum_{i=1}^N d_i^* u_i u_i^\top$.
+The number $d_i^*$ is the true variance in the direction of the $i$-th sample eigenvector. We cannot compute it, because it contains $\Sigma$, but it is the target that every method below tries to hit. @fig-shrinkers shows that this target is not a straight line.
 
 ```{python}
-#| echo: true
-def nonlinear_shrinkage(X):
-    """
-    Computes the Nonlinear Shrinkage estimator (Direct Kernel method).
-    Reference: Ledoit & Wolf (2020).
-    """
+#| label: fig-shrinkers
+#| fig-cap: "Sample eigenvalues against corrected ones for $N = 500$, $T = 1{,}000$ and true eigenvalues 1, 3 and 10. The grey dots are the best possible corrections $d_i^*$. Linear shrinkage can only fit a straight line, while the Ledoit-Wolf estimator from @sec-lw follows the dots without knowing $\\Sigma$, except at the far right, where there are few eigenvalues to learn from. On the dashed line nothing is corrected."
+
+def linear_shrinkage(X):
     T, N = X.shape
-    S = np.cov(X, rowvar=False)
-    evals, evecs = np.linalg.eigh(S)
+    S = X.T @ X / T
+    m = np.trace(S) / N
+    total = np.sum((S - m * np.eye(N)) ** 2)
+    noise = np.sum(np.sum(X**2, axis=1) ** 2) / T**2 - np.sum(S**2) / T
+    delta = min(noise / total, 1)
+    return (1 - delta) * S + delta * m * np.eye(N)
 
-    idx = evals.argsort()
-    evals = evals[idx]
-    evecs = evecs[:, idx]
+def nonlinear_shrinkage(X):
+    """Analytical nonlinear shrinkage, Ledoit and Wolf (2020)."""
+    T, N = X.shape
+    c, h, r5 = N / T, T ** (-1 / 3), np.sqrt(5)
+    lam, U = np.linalg.eigh(X.T @ X / T)
+    lam = lam[max(0, N - T):]
+    x = (lam[:, None] - lam) / (h * lam)
+    f = np.mean(3 / (4 * r5) * np.clip(1 - x**2 / 5, 0, None) / (h * lam), axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        H = -3 * x / (10 * np.pi) + 3 / (4 * r5 * np.pi) * (1 - x**2 / 5) * np.log(np.abs((r5 - x) / (r5 + x)))
+    H = np.mean(np.where(np.isfinite(H), H, -3 * x / (10 * np.pi)) / (h * lam), axis=1)
+    if N <= T:
+        d = lam / ((np.pi * c * lam * f) ** 2 + (1 - c - np.pi * c * lam * H) ** 2)
+    else:
+        H0 = (3 / (10 * h**2) + 3 / (4 * r5 * h) * (1 - 1 / (5 * h**2))
+              * np.log((1 + r5 * h) / (1 - r5 * h))) * np.mean(1 / lam) / np.pi
+        d = np.r_[np.full(N - T, 1 / (np.pi * (N - T) / T * H0)),
+                  lam / (np.pi**2 * lam**2 * (f**2 + H**2))]
+    return (U * d) @ U.T
 
-    # Bandwidth for the Cauchy kernel
-    h = T**(-0.35)
+N, T = 500, 1000
+rng = np.random.default_rng(11)
+true_values = np.repeat([1, 3, 10], [100, 200, 200])
+X = rng.standard_normal((T, N)) * np.sqrt(true_values)
+lam, U = np.linalg.eigh(X.T @ X / T)
+project = lambda A: np.sum(U * (A @ U), axis=0)
 
-    # Stieltjes transform via Cauchy kernel
-    z = evals + 1j * h
-    diff = evals.reshape(1, -1) - z.reshape(-1, 1)
-    m_hat = np.mean(1 / diff, axis=1)
-
-    # Apply the nonlinear shrinkage formula
-    c = N / T
-    denom = np.abs(1 - c - c * evals * m_hat)**2
-    d_star = evals / denom
-
-    # Reconstruct
-    Sigma_nonlinear = evecs @ np.diag(d_star) @ evecs.T
-
-    return Sigma_nonlinear, d_star
+fig, ax = plt.subplots(figsize=(9, 4.8))
+ax.plot([0, 25], [0, 25], color=INK, lw=1, ls="--")
+ax.plot(lam, U.T**2 @ true_values, "o", color="#8A8A8A", ms=3.5, alpha=0.45, mew=0, label="Best possible")
+ax.plot(lam, project(linear_shrinkage(X)), color=AMBER, lw=2, label="Linear shrinkage")
+ax.plot(lam, project(nonlinear_shrinkage(X)), color=BLUE, lw=2, label="Ledoit-Wolf, nonlinear")
+ax.set(xlabel=r"Sample eigenvalue $\lambda_i$", ylabel="Corrected eigenvalue",
+       xlim=(0, lam.max() * 1.02), ylim=(0, 14))
+legend = ax.legend(loc="lower right")
+legend.legend_handles[0].set_alpha(1)
+plt.show()
 ```
 
-The core of nonlinear shrinkage is the mapping from sample eigenvalues $\lambda_i$ to corrected population eigenvalues $d_i^*$. The plot below shows this mapping for $N = 500$, $T = 1000$, with the identity as the true covariance. The characteristic "S-shape" is clearly visible: small eigenvalues are pulled up (above the dashed 45-degree line) and large eigenvalues are pulled down (below it), counteracting the spectral smearing effect predicted by the Marchenko-Pastur law.
+There are several ways to approximate the target. They differ mainly in what they assume about $\Sigma$.
+
+### Eigenvalue clipping
+
+The most direct use of the Marchenko-Pastur law comes from physicists working on financial data [@laloux1999]. Everything inside the interval $[\lambda_-, \lambda_+]$ could be pure noise, so those eigenvalues are all replaced by their average. Everything above $\lambda_+$ is treated as signal and kept. This is easy to implement and removes the dangerous small eigenvalues, but the large ones are still too large.
+
+### Spiked models
+
+The spiked covariance model [@johnstone2001] makes this picture precise. All true eigenvalues equal 1, except for a few larger ones, the **spikes**. For stock returns, the spikes would be the market and a few industry factors. A true spike $\ell$ does not show up at $\ell$ in the sample. As $N, T \to \infty$ with $N/T \to c$, it moves to [@baik2006]
+
+$$
+\lambda(\ell) = \ell \left( 1 + \frac{c}{\ell - 1} \right)
+\qquad \text{if } \ell > 1 + \sqrt{c} .
+$$ {#eq-spike}
+
+If $\ell \leq 1 + \sqrt{c}$, the spike disappears in the noise: its sample eigenvalue ends up at the edge $\lambda_+$, just as it would without any spike. This sharp threshold is known as the BBP transition, after @baik2005.
 
 ```{python}
-#| fig-align: center
-#| echo: true
+#| label: fig-spikes
+#| fig-cap: "Sample eigenvalues in a spiked model with $N = 1{,}000$, $T = 2{,}000$ and four true spikes at 1.5, 3, 5 and 7 (open circles). The three larger spikes appear too far to the right (filled circles). The spike at 1.5 is below the threshold $1 + \\sqrt{c} \\approx 1.71$ and stays hidden in the noise."
 
-N_viz = 500
-T_viz = 1000
-X_viz = np.random.normal(0, 1, (T_viz, N_viz))
-_, d_star_viz = nonlinear_shrinkage(X_viz)
-S_viz = np.cov(X_viz, rowvar=False)
-evals_viz = np.linalg.eigvalsh(S_viz)
+N, T = 1000, 2000
+c = N / T
+spikes = np.array([7, 5, 3, 1.5])
+rng = np.random.default_rng(0)
+scale = np.ones(N)
+scale[:4] = np.sqrt(spikes)
+X = rng.standard_normal((T, N)) * scale
+lam = np.linalg.eigvalsh(X.T @ X / T)[::-1]
+lower, upper = (1 - np.sqrt(c)) ** 2, (1 + np.sqrt(c)) ** 2
 
-df_shrinkage = pd.DataFrame({
-    'Sample Eigenvalue': evals_viz,
-    'Shrunk Eigenvalue': d_star_viz,
-})
-
-line_df = pd.DataFrame({
-    'x': [0, max(evals_viz)],
-    'y': [0, max(evals_viz)],
-})
-
-display(
-    ggplot(df_shrinkage, aes(x='Sample Eigenvalue', y='Shrunk Eigenvalue'))
-    + geom_point(color=PALETTE[0], alpha=0.3, size=0.8)
-    + geom_line(
-        aes(x='x', y='y'),
-        data=line_df,
-        linetype='dashed',
-        color='black',
-        size=0.8,
-    )
-    + labs(
-        title="Nonlinear Shrinkage Function",
-        x="Sample Eigenvalue",
-        y="Shrunk Eigenvalue",
-    )
-    + THEME_ACADEMIC
-)
+fig, ax = plt.subplots(figsize=(9, 3.8))
+ax.hist(lam[3:], bins=np.linspace(lower, upper, 45), density=True, color=BLUE, alpha=0.3)
+grid = np.linspace(lower, upper, 600)
+ax.plot(grid, marchenko_pastur(grid, c), color=BLUE, lw=1.8)
+level = 0.14
+for ell, seen in zip(spikes[:3], lam[:3]):
+    ax.annotate("", (seen - 0.06, level), (ell + 0.06, level),
+                arrowprops={"arrowstyle": "->", "color": RED, "lw": 1.3, "shrinkA": 0, "shrinkB": 0})
+    ax.plot(ell, level, "o", ms=7, mfc="white", mec=RED, mew=1.4)
+    ax.plot(seen, level, "o", ms=7, color=RED)
+ax.plot(1.5, level, "o", ms=7, mfc="white", mec=RED, mew=1.4)
+ax.set(xlabel=r"$\lambda$", xlim=(0, 8), ylim=(0, None))
+ax.set_yticks([])
+ax.spines["left"].set_visible(False)
+plt.show()
 ```
 
-## Simulation Study
+Because the shift is known, it can be undone. Solving @eq-spike for $\ell$ gives the true spike behind a sample eigenvalue $\lambda > \lambda_+$,
 
-We now simulate two scenarios to validate the methods. The first uses pure noise to confirm the Marchenko-Pastur fit (shown above). The second uses a structured covariance matrix to compare the estimation accuracy of all three approaches as the sample size $T$ increases.
+$$
+\ell(\lambda) = \frac{1}{2} \left( \lambda + 1 - c + \sqrt{(\lambda + 1 - c)^2 - 4 \lambda} \right) .
+$$ {#eq-unspike}
 
-We define the normalized Frobenius loss $\text{Loss}(\hat{\Sigma}, \Sigma) = \| \hat{\Sigma} - \Sigma \|_F / \| \Sigma \|_F$ and generate data from an AR(1) Toeplitz covariance matrix with $N = 100$ and correlation parameter $\rho = 0.5$. For each value of $T$, we run 20 trials and report the mean loss.
+This is not yet the best correction, because the sample eigenvectors are off as well. The angle $\theta$ between the sample eigenvector and the true one does not vanish in the limit, but satisfies
+
+$$
+\cos^2 \theta = \frac{1 - c / (\ell - 1)^2}{1 + c / (\ell - 1)} .
+$$
+
+The sample eigenvector therefore points only partly in the direction of the spike, where the variance is $\ell$, and partly in directions where the variance is 1. This gives the optimal formula of @donoho2018 for the Frobenius norm,
+
+$$
+d(\lambda) =
+\begin{cases}
+\ell \cos^2 \theta + \sin^2 \theta & \text{if } \lambda > \lambda_+ , \\
+1 & \text{otherwise,}
+\end{cases}
+$$ {#eq-donoho}
+
+with $\ell = \ell(\lambda)$ from @eq-unspike. It is the limit of the best possible correction $d_i^*$. For a true spike at 5 and $c = 0.5$, as in @fig-spikes, the sample eigenvalue is about 5.6 and the optimal correction about 4.4, which is less than the spike itself. Other error measures lead to other formulas, and the paper lists many of them.
+
+The method works very well when a few strong factors stand out from the noise, and less well when there is no clear gap.
+
+### The Ledoit-Wolf estimator {#sec-lw}
+
+The most general version assumes no particular shape for the true eigenvalues. The key result is that in the limit, the target $d_i^*$ depends on $\Sigma$ only through the distribution of the *sample* eigenvalues, which we can see. For $c < 1$, with $f$ the limiting density of the sample eigenvalues, the correction is [@ledoit2020analytical]
+
+$$
+\begin{aligned}
+d(\lambda) &= \frac{\lambda}{\big( \pi c \lambda f(\lambda) \big)^2 + \big( 1 - c - \pi c \lambda \, \mathcal{H}_f(\lambda) \big)^2}, \\[6pt]
+\mathcal{H}_f(\lambda) &= \frac{1}{\pi} \, \mathrm{PV}\!\!\int \frac{f(x)}{x - \lambda} \, dx .
+\end{aligned}
+$$ {#eq-lw}
+
+The function $\mathcal{H}_f$ is the Hilbert transform of $f$. It is positive if most eigenvalues near $\lambda$ lie above it and negative if most lie below, so it pulls each eigenvalue towards its neighbours. This is the local correction that linear shrinkage is missing. In practice $f$ is estimated from the sample eigenvalues with a kernel, similar to a smoothed histogram, and plugged into the formula.
+
+## Does It Matter?
+
+It matters most when we need the inverse $\Sigma^{-1}$. The smallest eigenvalues of $S$ are the ones that are too close to zero, and inverting turns them into the largest. The directions we know least about then dominate the result. This affects many standard methods, from linear discriminant analysis to portfolio optimization.
+
+The multivariate normal distribution is the simplest example. The log-density of $\mathcal{N}(0, \Sigma)$ is
+
+$$
+\log p_\Sigma(x) = -\tfrac{1}{2} \left( N \log 2\pi + \log |\Sigma| + x^\top \Sigma^{-1} x \right) .
+$$
+
+It contains both the inverse and the determinant of $\Sigma$. If we plug in $S$, the small eigenvalues hurt us twice, and for $c > 1$ the density does not even exist.
+
+@fig-density compares the three estimators. It measures how much log-density we lose on new data, on average, by using an estimate $\hat\Sigma$ instead of the true $\Sigma$. This is the Kullback-Leibler divergence between the two distributions,
+
+$$
+\mathbb{E}\!\left[ \log \frac{p_\Sigma(X)}{p_{\hat\Sigma}(X)} \right]
+= \frac{1}{2} \left( \operatorname{tr}(\hat\Sigma^{-1} \Sigma) - N - \log \frac{|\Sigma|}{|\hat\Sigma|} \right) .
+$$
 
 ```{python}
-#| fig-align: center
-#| echo: true
-
-def generate_structured_covariance(N, rho=0.7):
-    """Generates a Toeplitz covariance matrix (AR(1) process)."""
-    return np.array([[rho**abs(i - j) for j in range(N)] for i in range(N)])
+#| label: fig-density
+#| fig-cap: "Log-density lost per dimension when a normal distribution with $N = 100$ dimensions is fitted to simulated data (lower is better). The variables share one strong and three weaker common factors. Averages over 40 samples. For $c \\geq 1$ the sample covariance matrix cannot be used."
 
 N = 100
-T_values = [50, 100, 200, 500, 1000]
-rho = 0.5
-Sigma_true = generate_structured_covariance(N, rho)
+rng = np.random.default_rng(21)
+loadings = np.column_stack([rng.uniform(0.5, 1.5, N), 0.5 * rng.standard_normal((N, 3))])
+Sigma = loadings @ loadings.T + np.diag(rng.uniform(1, 4, N))
+root = np.linalg.cholesky(Sigma)
 
-results = []
-for t in T_values:
-    for trial in range(20):
-        Z = np.random.normal(0, 1, (t, N))
-        L = np.linalg.cholesky(Sigma_true)
-        X = Z @ L.T
+def lost_density(estimate):
+    M = np.linalg.solve(estimate, Sigma)
+    return (np.trace(M) - N - np.linalg.slogdet(M)[1]) / (2 * N)
 
-        S = np.cov(X, rowvar=False)
-        loss_sample = np.linalg.norm(S - Sigma_true, 'fro') / np.linalg.norm(Sigma_true, 'fro')
+ratios = np.array([0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.25, 1.5, 1.75, 2])
+loss = np.full((len(ratios), 40, 3), np.nan)
+for i, c in enumerate(ratios):
+    T = round(N / c)
+    for k in range(40):
+        X = rng.standard_normal((T, N)) @ root.T
+        if c < 1:
+            loss[i, k, 0] = lost_density(X.T @ X / T)
+        loss[i, k, 1] = lost_density(linear_shrinkage(X))
+        loss[i, k, 2] = lost_density(nonlinear_shrinkage(X))
+loss = loss.mean(axis=1)
 
-        S_lw, _ = ledoit_wolf_shrinkage(X)
-        loss_lw = np.linalg.norm(S_lw - Sigma_true, 'fro') / np.linalg.norm(Sigma_true, 'fro')
-
-        S_nl, _ = nonlinear_shrinkage(X)
-        loss_nl = np.linalg.norm(S_nl - Sigma_true, 'fro') / np.linalg.norm(Sigma_true, 'fro')
-
-        results.append({'T': t, 'Method': 'Sample Covariance', 'Loss': loss_sample})
-        results.append({'T': t, 'Method': 'Linear Shrinkage', 'Loss': loss_lw})
-        results.append({'T': t, 'Method': 'Nonlinear Shrinkage', 'Loss': loss_nl})
-
-df_results = pd.DataFrame(results)
-df_summary = df_results.groupby(['T', 'Method'])['Loss'].mean().reset_index()
-
-display(
-    ggplot(df_summary, aes(x='T', y='Loss', color='Method', group='Method'))
-    + geom_line(size=1.2)
-    + geom_point(size=2.5, fill="white", stroke=1.2)
-    + scale_color_manual(values=[PALETTE[0], PALETTE[2], PALETTE[7]])
-    + scale_y_log10()
-    + labs(
-        title="Estimator Convergence (N = 100)",
-        x="Sample Size (T)",
-        y="Normalized Frobenius Loss",
-    )
-    + THEME_ACADEMIC
-)
+fig, ax = plt.subplots(figsize=(9, 4.4))
+for k, (name, color) in enumerate([("Sample covariance", RED), ("Linear shrinkage", AMBER), ("Nonlinear shrinkage", BLUE)]):
+    ax.plot(ratios, loss[:, k], "-o", color=color, lw=1.8, ms=5.5, mec="white", mew=0.8, label=name)
+ax.set(xlabel="$c = N/T$", ylabel="Lost log-density per dimension", xlim=(0, 2.03), ylim=(0, 0.6))
+ax.legend(loc="upper right")
+plt.show()
 ```
 
-All three estimators converge as $T$ increases, but the rates differ substantially. In the most challenging regime ($T = 50$, so $N/T = 2$), the sample covariance is by far the worst. Linear shrinkage provides a large improvement by pulling the estimate towards the identity, and nonlinear shrinkage improves further by adapting to the specific spectral shape of the Toeplitz structure. As $T$ grows, the gap between the methods narrows because the sample covariance itself becomes increasingly accurate.
+The sample covariance matrix is only competitive when there is plenty of data, and it breaks down quickly as $c$ approaches 1. Linear shrinkage prevents the breakdown. Nonlinear shrinkage does much better still in this example, because the strong common factor produces one very large eigenvalue. A single shrinkage factor has to leave that eigenvalue roughly in place, so it cannot do enough for the many small ones.
 
-To visualize the eigenvalue-level correction, we use a spiked covariance model where 10 eigenvalues equal 10 and the remaining 190 equal 1. The scree plot below compares the true population spectrum, the noisy sample eigenvalues, and the nonlinearly shrunk eigenvalues.
+The gap is not always this wide. It shrinks when the true eigenvalues lie closer together. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.
 
-```{python}
-#| fig-align: center
-#| echo: true
+## References {.unnumbered}
 
-N = 200
-T = 400
-n_spikes = 10
-spike_val = 10.0
-
-Sigma_spiked = np.eye(N)
-Sigma_spiked[:n_spikes, :n_spikes] = spike_val * np.eye(n_spikes)
-
-Z = np.random.normal(0, 1, (T, N))
-L = np.linalg.cholesky(Sigma_spiked)
-X_spiked = Z @ L.T
-
-S_spiked = np.cov(X_spiked, rowvar=False)
-S_nl_spiked, evals_nl = nonlinear_shrinkage(X_spiked)
-
-evals_sample = np.sort(np.linalg.eigvalsh(S_spiked))[::-1]
-evals_true = np.sort(np.linalg.eigvalsh(Sigma_spiked))[::-1]
-evals_nl = np.sort(evals_nl)[::-1]
-
-df_scree = pd.DataFrame({
-    'Rank': np.tile(np.arange(1, N+1), 3),
-    'Eigenvalue': np.concatenate([evals_true, evals_sample, evals_nl]),
-    'Type': ['True Population'] * N + ['Sample (Noisy)'] * N + ['Nonlinear Shrinkage'] * N,
-})
-
-display(
-    ggplot(df_scree, aes(x='Rank', y='Eigenvalue', color='Type'))
-    + geom_line(size=1)
-    + scale_y_log10()
-    + scale_color_manual(values=[PALETTE[7], PALETTE[0], PALETTE[2]])
-    + labs(
-        title="Scree Plot: Spiked Covariance Model",
-        x="Eigenvalue Rank",
-        y="Eigenvalue (Log Scale)",
-    )
-    + THEME_ACADEMIC
-)
-```
-
-The sample eigenvalues overestimate the signal spikes and underestimate the noise floor. The nonlinear shrinkage successfully pulls the large eigenvalues down and the small eigenvalues up, recovering the population spectrum far more accurately.
-
-## Conclusion
-
-In high-dimensional statistics, the sample covariance matrix is untrustworthy due to the "curse of dimensionality," which manifests as a deterministic spreading of eigenvalues described by the Marchenko-Pastur law. Linear shrinkage [@ledoit2004well] offers a robust improvement by pulling the matrix towards a stable target, effectively reducing variance at the cost of some bias. Nonlinear shrinkage [@ledoit2020power] takes this a step further by using Random Matrix Theory to optimally correct individual eigenvalues. It effectively inverts the Marchenko-Pastur equation to recover the population spectrum.
-
-For practitioners, the choice between methods depends on the dimensionality ratio $N/T$. When this ratio is small (below roughly 0.1), the sample covariance is generally sufficient. In the moderate regime, linear shrinkage is a robust and easy-to-implement baseline that has become standard in finance. When $N/T$ is large but below 1, nonlinear shrinkage provides significant gains by correcting the specific spectral distortion predicted by RMT, making it ideal for high-dimensional portfolios. In the singular regime ($N > T$), shrinkage is strictly necessary. Nonlinear shrinkage remains preferred when $T$ is reasonably large (say, above 100), but for extremely small samples the estimation of the spectral density becomes noisy and linear shrinkage towards a structured target is often safer.
+::: {#refs}
+:::

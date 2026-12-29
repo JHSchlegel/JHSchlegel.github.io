@@ -2,6 +2,7 @@
 title: "An Introduction to Stochastic Differential Equations"
 categories:
   - Quantitative Finance
+  - Statistics
 image: "thumbnail-brownian.webp"
 description: "From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time."
 abstract: "Stochastic differential equations (SDEs) describe systems driven by both a trend and random noise. This post introduces them step by step, with pictures for the intuition and formal statements and proofs for reference."

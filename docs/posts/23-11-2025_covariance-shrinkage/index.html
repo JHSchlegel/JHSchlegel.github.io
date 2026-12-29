@@ -8,9 +8,9 @@
 
 <meta name="author" content="Jan Schlegel">
 <meta name="dcterms.date" content="2025-11-23">
-<meta name="description" content="When the number of variables rivals the sample size, the sample covariance matrix falls apart. Linear shrinkage, Marchenko-Pastur, and nonlinear shrinkage put it back together.">
+<meta name="description" content="Why the sample covariance matrix fails when there are many variables, and how shrinkage repairs it.">
 
-<title>Covariance Shrinkage: From Linear Shrinkage to Random Matrix Theory – Jan Schlegel</title>
+<title>Honey, I Shrunk the Covariance Matrix – Jan Schlegel</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -28,41 +28,6 @@ ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 /* CSS for citations */
 div.csl-bib-body { }
@@ -136,7 +101,6 @@ div.csl-indent {
   }
 }</script>
 <meta name="color-scheme" content="dark light">
-<meta name="quarto:status" content="draft">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
@@ -344,7 +308,7 @@ window.Quarto = {
   </script>
 
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top quarto-banner"><div id="quarto-draft-alert" class="alert alert-warning"><i class="bi bi-pencil-square"></i>Draft</div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
@@ -406,14 +370,15 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <h1 class="title">Covariance Shrinkage: From Linear Shrinkage to Random Matrix Theory</h1>
+      <h1 class="title">Honey, I Shrunk the Covariance Matrix</h1>
                   <div>
         <div class="description">
-          When the number of variables rivals the sample size, the sample covariance matrix falls apart. Linear shrinkage, Marchenko-Pastur, and nonlinear shrinkage put it back together.
+          Why the sample covariance matrix fails when there are many variables, and how shrinkage repairs it.
         </div>
       </div>
                           <div class="quarto-categories">
                 <div class="quarto-category">Quantitative Finance</div>
+                <div class="quarto-category">Statistics</div>
               </div>
                   </div>
   </div>
@@ -441,7 +406,7 @@ window.Quarto = {
   <div>
     <div class="abstract">
       <div class="block-title">Abstract</div>
-      In high-dimensional regimes where the number of variables <span class="math inline">\(N\)</span> is comparable to the sample size <span class="math inline">\(T\)</span>, the sample covariance matrix is known to be an ill-conditioned and noisy estimator of the population covariance. This post provides a rigorous mathematical treatment of covariance shrinkage, exploring the bias-variance tradeoff inherent in linear shrinkage estimators (Ledoit-Wolf). We further ground these methods in Random Matrix Theory, specifically the Marchenko-Pastur law, to characterize the asymptotic behavior of eigenvalues. Finally, we introduce and implement Nonlinear Shrinkage (Ledoit-Wolf 2020), which applies a non-linear transformation to the sample eigenvalues based on the estimation of the Stieltjes transform. Simulation studies demonstrate the efficacy of these methods in recovering true spectral properties.
+      With many variables and limited data, the sample covariance matrix is mostly noise. This post shows what goes wrong with its eigenvalues and how linear and nonlinear shrinkage correct them.
     </div>
   </div>
   
@@ -453,12 +418,17 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
-  <li><a href="#linear-shrinkage-estimation" id="toc-linear-shrinkage-estimation" class="nav-link" data-scroll-target="#linear-shrinkage-estimation"><span class="header-section-number">2</span> Linear Shrinkage Estimation</a></li>
-  <li><a href="#the-marchenko-pastur-law" id="toc-the-marchenko-pastur-law" class="nav-link" data-scroll-target="#the-marchenko-pastur-law"><span class="header-section-number">3</span> The Marchenko-Pastur Law</a></li>
-  <li><a href="#nonlinear-shrinkage-estimation" id="toc-nonlinear-shrinkage-estimation" class="nav-link" data-scroll-target="#nonlinear-shrinkage-estimation"><span class="header-section-number">4</span> Nonlinear Shrinkage Estimation</a></li>
-  <li><a href="#simulation-study" id="toc-simulation-study" class="nav-link" data-scroll-target="#simulation-study"><span class="header-section-number">5</span> Simulation Study</a></li>
-  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">6</span> Conclusion</a></li>
+  <li><a href="#the-problem" id="toc-the-problem" class="nav-link active" data-scroll-target="#the-problem"><span class="header-section-number">1</span> The Problem</a></li>
+  <li><a href="#what-noise-does-to-eigenvalues" id="toc-what-noise-does-to-eigenvalues" class="nav-link" data-scroll-target="#what-noise-does-to-eigenvalues"><span class="header-section-number">2</span> What Noise Does to Eigenvalues</a></li>
+  <li><a href="#linear-shrinkage" id="toc-linear-shrinkage" class="nav-link" data-scroll-target="#linear-shrinkage"><span class="header-section-number">3</span> Linear Shrinkage</a></li>
+  <li><a href="#nonlinear-shrinkage" id="toc-nonlinear-shrinkage" class="nav-link" data-scroll-target="#nonlinear-shrinkage"><span class="header-section-number">4</span> Nonlinear Shrinkage</a>
+  <ul class="collapse">
+  <li><a href="#eigenvalue-clipping" id="toc-eigenvalue-clipping" class="nav-link" data-scroll-target="#eigenvalue-clipping"><span class="header-section-number">4.1</span> Eigenvalue clipping</a></li>
+  <li><a href="#spiked-models" id="toc-spiked-models" class="nav-link" data-scroll-target="#spiked-models"><span class="header-section-number">4.2</span> Spiked models</a></li>
+  <li><a href="#sec-lw" id="toc-sec-lw" class="nav-link" data-scroll-target="#sec-lw"><span class="header-section-number">4.3</span> The Ledoit-Wolf estimator</a></li>
+  </ul></li>
+  <li><a href="#does-it-matter" id="toc-does-it-matter" class="nav-link" data-scroll-target="#does-it-matter"><span class="header-section-number">5</span> Does It Matter?</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
     </div>
@@ -470,420 +440,345 @@ window.Quarto = {
 
 
 
-<section id="introduction" class="level2" data-number="1">
-<h2 data-number="1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">1</span> Introduction</h2>
-<p>The estimation of the covariance matrix <span class="math inline">\(\Sigma \in \mathbb{R}^{N \times N}\)</span> is a fundamental problem in multivariate statistics, essential for portfolio optimization, risk management, and dimensionality reduction. The standard estimator, the sample covariance matrix <span class="math inline">\(S\)</span>, is unbiased and converges to <span class="math inline">\(\Sigma\)</span> as the sample size <span class="math inline">\(T \to \infty\)</span> while <span class="math inline">\(N\)</span> remains fixed. However, in modern applications such as genomics and finance, we often face the “large <span class="math inline">\(N\)</span>, small <span class="math inline">\(T\)</span>” regime, or more generally, the asymptotic regime where both <span class="math inline">\(N, T \to \infty\)</span> such that <span class="math inline">\(N/T \to q \in (0, \infty)\)</span>.</p>
-<p>In this regime, <span class="math inline">\(S\)</span> becomes ill-conditioned or singular (if <span class="math inline">\(N &gt; T\)</span>). Even when invertible, its eigenvalues are systematically distorted: small eigenvalues are underestimated, and large eigenvalues are overestimated. This phenomenon is rigorously described by Random Matrix Theory (RMT).</p>
-<p>This post explores three major approaches to mitigate these issues. Linear shrinkage <span class="citation" data-cites="ledoit2004well">(<a href="#ref-ledoit2004well" role="doc-biblioref">Ledoit and Wolf 2004</a>)</span> pulls the sample covariance towards a structured target to reduce estimation variance at the cost of some bias. Spectral analysis via the Marchenko-Pastur law <span class="citation" data-cites="marchenko1967distribution">(<a href="#ref-marchenko1967distribution" role="doc-biblioref">Marchenko and Pastur 1967</a>)</span> characterizes the limiting distribution of eigenvalues to understand the nature and magnitude of the distortion. Nonlinear shrinkage <span class="citation" data-cites="ledoit2020power">(<a href="#ref-ledoit2020power" role="doc-biblioref">Ledoit and Wolf 2022</a>)</span> then uses this spectral understanding to optimally correct each eigenvalue individually, recovering the population spectrum far more accurately than any linear method can.</p>
-</section>
-<section id="linear-shrinkage-estimation" class="level2" data-number="2">
-<h2 data-number="2" class="anchored" data-anchor-id="linear-shrinkage-estimation"><span class="header-section-number">2</span> Linear Shrinkage Estimation</h2>
-<p>Let <span class="math inline">\(X\)</span> be a <span class="math inline">\(T \times N\)</span> matrix of i.i.d. observations with mean zero and covariance <span class="math inline">\(\Sigma\)</span>. The sample covariance matrix is <span class="math inline">\(S = \frac{1}{T} X^\top X\)</span>. While <span class="math inline">\(\mathbb{E}[S] = \Sigma\)</span>, the variance of the entries of <span class="math inline">\(S\)</span> can be large when <span class="math inline">\(T\)</span> is not sufficiently larger than <span class="math inline">\(N\)</span>. Linear shrinkage proposes an estimator <span class="math inline">\(\hat{\Sigma}_{shrink}\)</span> that is a convex combination of the sample covariance <span class="math inline">\(S\)</span> and a highly structured target estimator <span class="math inline">\(F\)</span> (e.g., the identity matrix scaled by average variance):</p>
-<p><span class="math display">\[
-\hat{\Sigma}_{shrink} = \delta F + (1 - \delta) S, \quad \delta \in [0, 1]
-\]</span></p>
-<p>The shrinkage intensity <span class="math inline">\(\delta\)</span> controls the balance between the two components. The sample covariance <span class="math inline">\(S\)</span> has zero bias but high variance, while the target <span class="math inline">\(F\)</span> has high bias but low variance (it has few parameters). The shrinkage estimator <span class="math inline">\(\hat{\Sigma}_{shrink}\)</span> balances bias and variance to minimize the Mean Squared Error.</p>
-<p><span class="citation" data-cites="ledoit2004well">Ledoit and Wolf (<a href="#ref-ledoit2004well" role="doc-biblioref">2004</a>)</span> derived the optimal <span class="math inline">\(\delta^*\)</span> that minimizes the expected Frobenius norm of the error:</p>
-<p><span class="math display">\[
-\delta^* = \frac{\mathbb{E}[\| S - \Sigma \|_F^2]}{\mathbb{E}[\| S - F \|_F^2]}
-\]</span></p>
-<p>Intuitively, this ratio represents the variance of the sample covariance divided by the total mean squared error of the sample covariance relative to the target. While this formula depends on the unknown true covariance <span class="math inline">\(\Sigma\)</span>, <span class="citation" data-cites="ledoit2004well">Ledoit and Wolf (<a href="#ref-ledoit2004well" role="doc-biblioref">2004</a>)</span> derived consistent estimators for the numerator and denominator using only the sample data <span class="math inline">\(X\)</span>. By estimating the asymptotic variance of the entries of <span class="math inline">\(S\)</span>, we can compute a practical <span class="math inline">\(\hat{\delta}^*\)</span> without ever knowing <span class="math inline">\(\Sigma\)</span>.</p>
-<div id="212cf4ae" class="cell" data-execution_count="2">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ledoit_wolf_shrinkage(X):</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Computes the Ledoit-Wolf shrinkage estimator towards the identity matrix.</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    T, N <span class="op">=</span> X.shape</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    S <span class="op">=</span> np.cov(X, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Target F: Identity scaled by average variance</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> np.trace(S) <span class="op">/</span> N</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    F <span class="op">=</span> mu <span class="op">*</span> np.eye(N)</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    X_c <span class="op">=</span> X <span class="op">-</span> X.mean(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    cov <span class="op">=</span> S</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># d2: squared Frobenius distance between S and F</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    d2 <span class="op">=</span> np.<span class="bu">sum</span>((cov <span class="op">-</span> F)<span class="op">**</span><span class="dv">2</span>)</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="co"># b2: estimated asymptotic variance of S</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    b2 <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(T):</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        x_i <span class="op">=</span> X_c[i, :].reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        diff <span class="op">=</span> x_i <span class="op">@</span> x_i.T <span class="op">-</span> cov</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        b2 <span class="op">+=</span> np.<span class="bu">sum</span>(diff<span class="op">**</span><span class="dv">2</span>)</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    b2 <span class="op">=</span> b2 <span class="op">/</span> (T<span class="op">**</span><span class="dv">2</span>)</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    b2 <span class="op">=</span> <span class="bu">min</span>(b2, d2)</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    delta <span class="op">=</span> b2 <span class="op">/</span> d2</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    shrunk_cov <span class="op">=</span> delta <span class="op">*</span> F <span class="op">+</span> (<span class="dv">1</span> <span class="op">-</span> delta) <span class="op">*</span> cov</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> shrunk_cov, delta</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<section id="the-problem" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="the-problem"><span class="header-section-number">1</span> The Problem</h2>
+<p>A covariance matrix of <span class="math inline">\(N\)</span> variables has <span class="math inline">\(N(N+1)/2\)</span> distinct entries. For 500 stocks that is 125,250 numbers, and two years of daily returns give only about 500 observations of each stock to estimate them from. The same problem arises in genomics, where thousands of genes are measured on a few hundred patients. Shrinkage is a way to deal with this, and the title of this post is borrowed from one of the papers that made it popular in finance <span class="citation" data-cites="ledoit2004honey">(<a href="#ref-ledoit2004honey" role="doc-biblioref">Ledoit and Wolf 2004b</a>)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
 </div>
-<p>To visualize what linear shrinkage does, the heatmaps below compare the sample covariance and the shrunk covariance for a small banded covariance structure with <span class="math inline">\(N = 10\)</span> and <span class="math inline">\(T = 20\)</span>. The sample covariance exhibits noisy off-diagonal elements, while the shrunk version dampens this noise and preserves the underlying structure.</p>
-<div id="8fc0d94a" class="cell" data-execution_count="3">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>N_small <span class="op">=</span> <span class="dv">10</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>T_small <span class="op">=</span> <span class="dv">20</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>Sigma_small <span class="op">=</span> np.zeros((N_small, N_small))</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N_small):</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(N_small):</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="bu">abs</span>(i<span class="op">-</span>j) <span class="op">&lt;</span> <span class="dv">3</span>:</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            Sigma_small[i, j] <span class="op">=</span> <span class="fl">0.8</span><span class="op">**</span><span class="bu">abs</span>(i<span class="op">-</span>j)</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>X_small <span class="op">=</span> np.random.multivariate_normal(np.zeros(N_small), Sigma_small, T_small)</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>S_small <span class="op">=</span> np.cov(X_small, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>S_lw_small, delta_small <span class="op">=</span> ledoit_wolf_shrinkage(X_small)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> melt_matrix(M, name):</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> pd.DataFrame(M)</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    df[<span class="st">'Row'</span>] <span class="op">=</span> <span class="bu">range</span>(M.shape[<span class="dv">0</span>])</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    df <span class="op">=</span> df.melt(id_vars<span class="op">=</span><span class="st">'Row'</span>, var_name<span class="op">=</span><span class="st">'Col'</span>, value_name<span class="op">=</span><span class="st">'Value'</span>)</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    df[<span class="st">'Type'</span>] <span class="op">=</span> name</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>df_heat <span class="op">=</span> pd.concat([</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    melt_matrix(S_small, <span class="st">"Sample Covariance"</span>),</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    melt_matrix(S_lw_small, <span class="ss">f"Shrunk (δ = </span><span class="sc">{</span>delta_small<span class="sc">:.2f}</span><span class="ss">)"</span>)</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>])</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>display(</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    ggplot(df_heat, aes(x<span class="op">=</span><span class="st">'Col'</span>, y<span class="op">=</span><span class="st">'Row'</span>, fill<span class="op">=</span><span class="st">'Value'</span>))</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_tile()</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> facet_wrap(<span class="st">'~Type'</span>)</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_fill_cmap(name<span class="op">=</span><span class="st">'viridis'</span>)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_y_reverse()</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> labs(x<span class="op">=</span><span class="st">""</span>, y<span class="op">=</span><span class="st">""</span>)</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> THEME_ACADEMIC</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> theme(</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        figure_size<span class="op">=</span>(<span class="dv">7</span>, <span class="dv">3</span>),</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        strip_text<span class="op">=</span>element_text(size<span class="op">=</span><span class="dv">10</span>, weight<span class="op">=</span><span class="st">"bold"</span>),</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stderr">
-<pre><code>/tmp/ipykernel_608999/246008557.py:9: RuntimeWarning: covariance is not symmetric positive-semidefinite.</code></pre>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Definition (Sample covariance matrix)
 </div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(x_1, \dots, x_T \in \mathbb{R}^N\)</span> be independent observations with mean zero and covariance matrix <span class="math inline">\(\Sigma\)</span>. The <strong>sample covariance matrix</strong> is</p>
+<p><span class="math display">\[
+S = \frac{1}{T} \sum_{t=1}^{T} x_t x_t^\top .
+\]</span></p>
+<p>We write <span class="math inline">\(c = N/T\)</span> for the number of variables per observation.</p>
+</div>
+</div>
+<p>Every entry of <span class="math inline">\(S\)</span> is an unbiased estimate of the corresponding entry of <span class="math inline">\(\Sigma\)</span>. The trouble only shows when we look at the matrix as a whole, through its eigenvalues. Each eigenvalue is the variance of the data in one direction, the direction of its eigenvector.</p>
+<p><a href="#fig-spread" class="quarto-xref">Figure&nbsp;1</a> shows the simplest possible case. The variables are independent with variance one, so <span class="math inline">\(\Sigma\)</span> is the identity matrix and every true eigenvalue equals 1. With plenty of data the sample eigenvalues are close to 1, but they drift apart as <span class="math inline">\(c\)</span> grows. At <span class="math inline">\(c = 1\)</span>, the case of our 500 stocks, the smallest are practically zero and the largest are almost four times too big.</p>
+<div id="cell-fig-spread" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/cell-4-output-2.png" class="quarto-figure quarto-figure-center figure-img" width="672" height="288"></p>
+<div id="fig-spread" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-spread-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-spread-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-spread-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: The eigenvalues of <span class="math inline">\(S\)</span> for <span class="math inline">\(N = 200\)</span> independent variables with variance one, as the sample shrinks from <span class="math inline">\(T = 20{,}000\)</span> to <span class="math inline">\(T = 200\)</span> observations. Each line is one eigenvalue, coloured by rank. All true eigenvalues equal 1 (dashed).
+</figcaption>
 </figure>
 </div>
 </div>
 </div>
 </section>
-<section id="the-marchenko-pastur-law" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="the-marchenko-pastur-law"><span class="header-section-number">3</span> The Marchenko-Pastur Law</h2>
-<p>When <span class="math inline">\(N\)</span> and <span class="math inline">\(T\)</span> are both large, the eigenvalues of the sample covariance matrix <span class="math inline">\(S\)</span> of a random matrix <span class="math inline">\(X\)</span> with i.i.d. entries (mean 0, variance <span class="math inline">\(\sigma^2\)</span>) are not concentrated around <span class="math inline">\(\sigma^2\)</span>. Instead, they spread out according to a deterministic probability density function known as the Marchenko-Pastur law <span class="citation" data-cites="marchenko1967distribution">(<a href="#ref-marchenko1967distribution" role="doc-biblioref">Marchenko and Pastur 1967</a>)</span>.</p>
-<p>Let <span class="math inline">\(q = T/N\)</span>. If <span class="math inline">\(q \ge 1\)</span>, the eigenvalues <span class="math inline">\(\lambda\)</span> of <span class="math inline">\(S\)</span> are distributed on the interval <span class="math inline">\([\lambda_-, \lambda_+]\)</span> with density:</p>
+<section id="what-noise-does-to-eigenvalues" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="what-noise-does-to-eigenvalues"><span class="header-section-number">2</span> What Noise Does to Eigenvalues</h2>
+<p>The direction of the error is no accident. The largest eigenvalue of <span class="math inline">\(S\)</span> is the largest sample variance over all directions,</p>
 <p><span class="math display">\[
-f(\lambda) = \frac{T}{N} \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2\pi \sigma^2 \lambda} \mathbb{1}_{[\lambda_-, \lambda_+]}
+\lambda_{\max}(S) = \max_{\|v\| = 1} v^\top S v .
 \]</span></p>
-<p>where the spectral bounds are:</p>
-<p><span class="math display">\[
-\lambda_{\pm} = \sigma^2 \left( 1 \pm \sqrt{\frac{N}{T}} \right)^2
-\]</span></p>
-<p>If <span class="math inline">\(N &gt; T\)</span> (<span class="math inline">\(q &lt; 1\)</span>), there is an additional point mass at zero of weight <span class="math inline">\(1 - T/N\)</span>. This distribution explains why sample covariance matrices appear to have “structure” (large leading eigenvalues) even when the data is pure noise.</p>
-<p>The intuition is straightforward. The sample covariance matrix is constructed to fit the data <span class="math inline">\(X\)</span>. Even if <span class="math inline">\(X\)</span> is pure noise, there will always be random directions in the high-dimensional space along which the variance of the projected data is larger than average, and others where it is smaller. When <span class="math inline">\(N\)</span> is large relative to <span class="math inline">\(T\)</span>, the eigendecomposition has many degrees of freedom to find these spurious correlations. The largest sample eigenvalues systematically overestimate the true variance (they capture noise as signal), and the smallest eigenvalues underestimate it. This results in the spectral “smearing” that the Marchenko-Pastur law describes.</p>
-<div id="cb19ff8d" class="cell" data-execution_count="4">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> marchenko_pastur_pdf(var, q, pts<span class="op">=</span><span class="dv">1000</span>):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Generates the Marchenko-Pastur PDF."""</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    ratio <span class="op">=</span> <span class="dv">1</span><span class="op">/</span>q</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    lambda_min <span class="op">=</span> var <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> np.sqrt(ratio))<span class="op">**</span><span class="dv">2</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    lambda_max <span class="op">=</span> var <span class="op">*</span> (<span class="dv">1</span> <span class="op">+</span> np.sqrt(ratio))<span class="op">**</span><span class="dv">2</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> np.linspace(lambda_min, lambda_max, pts)</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    y <span class="op">=</span> (<span class="dv">1</span> <span class="op">/</span> (<span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> var <span class="op">*</span> ratio <span class="op">*</span> x)) <span class="op">*</span> np.sqrt(</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        (lambda_max <span class="op">-</span> x) <span class="op">*</span> (x <span class="op">-</span> lambda_min)</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    y <span class="op">=</span> np.nan_to_num(y)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pd.DataFrame({<span class="st">'x'</span>: x, <span class="st">'y'</span>: y})</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<p>Taking the maximum picks out the direction in which the noise happens to be largest, so <span class="math inline">\(\mathbb{E}[\lambda_{\max}(S)] \geq \lambda_{\max}(\Sigma)\)</span>. The same argument with the minimum gives <span class="math inline">\(\mathbb{E}[\lambda_{\min}(S)] \leq \lambda_{\min}(\Sigma)\)</span>. Large eigenvalues come out too large and small ones too small, while their average stays right, because the trace of <span class="math inline">\(S\)</span> is unbiased.</p>
+<p>For pure noise we even know the exact shape of the spread <span class="citation" data-cites="marchenko1967distribution">(<a href="#ref-marchenko1967distribution" role="doc-biblioref">Marchenko and Pastur 1967</a>)</span>.</p>
+<div class="proposition callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
 </div>
-<p>The plot below demonstrates this for <span class="math inline">\(N = 200\)</span>, <span class="math inline">\(T = 1000\)</span>, with all true eigenvalues equal to 1. The histogram of sample eigenvalues matches the theoretical Marchenko-Pastur curve almost perfectly. Note that while every true eigenvalue is exactly 1.0, the sample eigenvalues range from roughly 0.6 to 1.5.</p>
-<div id="d8645220" class="cell" data-execution_count="5">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">200</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="dv">1000</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>sigma_sq <span class="op">=</span> <span class="fl">1.0</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>X_noise <span class="op">=</span> np.random.normal(<span class="dv">0</span>, np.sqrt(sigma_sq), (T, N))</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>S_noise <span class="op">=</span> np.cov(X_noise, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>evals_noise <span class="op">=</span> np.linalg.eigvalsh(S_noise)</span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>mp_dist <span class="op">=</span> marchenko_pastur_pdf(sigma_sq, q<span class="op">=</span>T<span class="op">/</span>N)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>df_evals <span class="op">=</span> pd.DataFrame({<span class="st">'eigenvalue'</span>: evals_noise})</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>display(</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    ggplot()</span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_histogram(</span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        aes(x<span class="op">=</span><span class="st">'eigenvalue'</span>, y<span class="op">=</span><span class="st">'stat(density)'</span>),</span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>df_evals,</span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        bins<span class="op">=</span><span class="dv">30</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>        fill<span class="op">=</span>PALETTE[<span class="dv">1</span>],</span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        alpha<span class="op">=</span><span class="fl">0.7</span>,</span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="st">"white"</span>,</span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_line(</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>        aes(x<span class="op">=</span><span class="st">'x'</span>, y<span class="op">=</span><span class="st">'y'</span>),</span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>mp_dist,</span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>PALETTE[<span class="dv">2</span>],</span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        size<span class="op">=</span><span class="fl">1.5</span>,</span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> labs(</span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Sample Eigenvalues vs. Marchenko-Pastur Density"</span>,</span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span><span class="st">"Eigenvalue"</span>,</span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span><span class="st">"Density"</span>,</span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> THEME_ACADEMIC</span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Theorem (Marchenko-Pastur law)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let the <span class="math inline">\(N\)</span> variables be independent and identically distributed with mean zero and variance <span class="math inline">\(\sigma^2\)</span>, and let <span class="math inline">\(N, T \to \infty\)</span> with <span class="math inline">\(N/T \to c \in (0, 1]\)</span>. Then, with probability 1, the distribution of the eigenvalues of <span class="math inline">\(S\)</span> converges to the distribution with density</p>
+<p><span id="eq-mp"><span class="math display">\[
+f(\lambda) = \frac{\sqrt{(\lambda_+ - \lambda)(\lambda - \lambda_-)}}{2 \pi \sigma^2 c \, \lambda},
+\qquad \lambda_- \leq \lambda \leq \lambda_+,
+\tag{1}\]</span></span></p>
+<p>where <span class="math inline">\(\lambda_\pm = \sigma^2 (1 \pm \sqrt{c})^2\)</span>. If <span class="math inline">\(c &gt; 1\)</span>, the same density holds together with a point mass of <span class="math inline">\(1 - 1/c\)</span> at zero.</p>
+</div>
+</div>
+<p>Only the ratio <span class="math inline">\(c\)</span> matters, not <span class="math inline">\(N\)</span> and <span class="math inline">\(T\)</span> separately. More data does not help if the number of variables grows along with it. The spread is also large for ratios that look harmless: with ten observations per variable, <span class="math inline">\(c = 0.1\)</span>, the eigenvalues still range from about 0.47 to 1.73.</p>
+<p>The point mass for <span class="math inline">\(c &gt; 1\)</span> has a simple reason. <span class="math inline">\(S\)</span> is a sum of <span class="math inline">\(T\)</span> matrices of rank one, so at least <span class="math inline">\(N - T\)</span> of its eigenvalues are exactly zero, and <span class="math inline">\(S\)</span> cannot be inverted.</p>
+<div id="cell-fig-mp" class="cell" data-execution_count="3">
 <div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/cell-6-output-1.png" class="quarto-figure quarto-figure-center figure-img" width="672" height="384"></p>
+<div id="fig-mp" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-mp-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mp-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Eigenvalues of <span class="math inline">\(S\)</span> for <span class="math inline">\(N = 1{,}000\)</span> independent variables with variance one (histograms) and the Marchenko-Pastur density (lines). All true eigenvalues equal 1 (dashed).
+</figcaption>
 </figure>
 </div>
 </div>
 </div>
+<p>Real data are not pure noise, but the distortion works the same way when the true eigenvalues differ: on average, the sample eigenvalues are more spread out than the true ones. Shrinkage pulls them back together.</p>
 </section>
-<section id="nonlinear-shrinkage-estimation" class="level2" data-number="4">
-<h2 data-number="4" class="anchored" data-anchor-id="nonlinear-shrinkage-estimation"><span class="header-section-number">4</span> Nonlinear Shrinkage Estimation</h2>
-<p>Linear shrinkage is limited because it applies the same shrinkage intensity to all eigenvalues, pulling them uniformly towards the mean. But RMT tells us that the distortion is not uniform: small sample eigenvalues are biased downwards and large ones upwards, and the degree of bias depends on where the eigenvalue sits in the spectrum. A more optimal approach applies a non-linear transformation <span class="math inline">\(\phi(\lambda_i)\)</span> to each sample eigenvalue <span class="math inline">\(\lambda_i\)</span> individually.</p>
-<p><span class="citation" data-cites="ledoit2020power">Ledoit and Wolf (<a href="#ref-ledoit2020power" role="doc-biblioref">2022</a>)</span> developed a method to estimate this optimal non-linear shrinkage formula. The key quantity is the Stieltjes transform <span class="math inline">\(m(z)\)</span> of the limiting spectral distribution of the sample covariance matrix. For a complex number <span class="math inline">\(z \in \mathbb{C}^+\)</span>:</p>
+<section id="linear-shrinkage" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="linear-shrinkage"><span class="header-section-number">3</span> Linear Shrinkage</h2>
+<p>The simplest repair is to pull <span class="math inline">\(S\)</span> towards a matrix that is certainly wrong but contains almost no noise. The usual choice is a multiple of the identity matrix with the same average variance <span class="citation" data-cites="ledoit2004well">(<a href="#ref-ledoit2004well" role="doc-biblioref">Ledoit and Wolf 2004a</a>)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Definition (Linear shrinkage)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(m = \operatorname{tr}(S)/N\)</span> be the average eigenvalue of <span class="math inline">\(S\)</span>. For a <strong>shrinkage intensity</strong> <span class="math inline">\(\delta \in [0, 1]\)</span>, the linear shrinkage estimator is</p>
 <p><span class="math display">\[
-m(z) = \int \frac{1}{\lambda - z} dF(\lambda)
+\hat\Sigma_\delta = (1 - \delta) \, S + \delta \, m I .
 \]</span></p>
-<p>The optimal non-linear shrinkage formula for the eigenvalues is then:</p>
+</div>
+</div>
+<p>In terms of eigenvalues this is easy to read. The eigenvectors of <span class="math inline">\(S\)</span> stay as they are, and every eigenvalue moves towards the average by the same factor,</p>
+<p><span id="eq-linear"><span class="math display">\[
+\lambda_i \; \longmapsto \; (1 - \delta) \, \lambda_i + \delta \, m .
+\tag{2}\]</span></span></p>
+<p>With <span class="math inline">\(\delta = 0\)</span> we keep the sample covariance matrix, which is unbiased but noisy. With <span class="math inline">\(\delta = 1\)</span> we keep only the average variance, which is stable but ignores everything else in the data. The best choice lies in between.</p>
+<div class="proposition callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition (Optimal intensity)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(\mu = \operatorname{tr}(\Sigma)/N\)</span>, and let <span class="math inline">\(\|\cdot\|_F\)</span> be the Frobenius norm. If we shrink towards <span class="math inline">\(\mu I\)</span>, the expected error <span class="math inline">\(\mathbb{E}\,\|(1-\delta) S + \delta \mu I - \Sigma\|_F^2\)</span> is smallest at</p>
 <p><span class="math display">\[
-d_i^* = \frac{\lambda_i}{|1 - q^{-1} - q^{-1} \lambda_i \breve{m}(\lambda_i)|^2}
+\delta^* = \frac{\beta^2}{\alpha^2 + \beta^2},
+\qquad \beta^2 = \mathbb{E}\,\|S - \Sigma\|_F^2,
+\quad \alpha^2 = \|\Sigma - \mu I\|_F^2 .
 \]</span></p>
-<p>where <span class="math inline">\(\breve{m}(\lambda) = \lim_{\eta \to 0^+} m(\lambda + i\eta)\)</span> is the boundary value of the Stieltjes transform on the real axis. The “Direct Kernel” method estimates <span class="math inline">\(\breve{m}(\lambda)\)</span> directly from the sample eigenvalues using a Cauchy kernel, avoiding numerical inversion of the QuEST function. In practice, the implementation proceeds in three steps. First, compute the eigendecomposition of <span class="math inline">\(S\)</span> to obtain eigenvalues <span class="math inline">\(\lambda_i\)</span> and eigenvectors <span class="math inline">\(u_i\)</span>. Second, estimate the Stieltjes transform at each sample eigenvalue using the kernel estimator <span class="math inline">\(\hat{m}(\lambda_i) = \frac{1}{N} \sum_j \frac{1}{\lambda_j - \lambda_i - ih}\)</span> where <span class="math inline">\(h\)</span> is a bandwidth parameter. Third, apply the correction formula to map each <span class="math inline">\(\lambda_i\)</span> to <span class="math inline">\(d_i^*\)</span> and reconstruct the estimator as <span class="math inline">\(\hat{\Sigma}_{nl} = \sum_{i=1}^N d_i^* u_i u_i^\top\)</span>.</p>
-<div id="e998ca30" class="cell" data-execution_count="6">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> nonlinear_shrinkage(X):</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">    Computes the Nonlinear Shrinkage estimator (Direct Kernel method).</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co">    Reference: Ledoit &amp; Wolf (2020).</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    T, N <span class="op">=</span> X.shape</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    S <span class="op">=</span> np.cov(X, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    evals, evecs <span class="op">=</span> np.linalg.eigh(S)</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    idx <span class="op">=</span> evals.argsort()</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    evals <span class="op">=</span> evals[idx]</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    evecs <span class="op">=</span> evecs[:, idx]</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Bandwidth for the Cauchy kernel</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    h <span class="op">=</span> T<span class="op">**</span>(<span class="op">-</span><span class="fl">0.35</span>)</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Stieltjes transform via Cauchy kernel</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    z <span class="op">=</span> evals <span class="op">+</span> <span class="ot">1j</span> <span class="op">*</span> h</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    diff <span class="op">=</span> evals.reshape(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>) <span class="op">-</span> z.reshape(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    m_hat <span class="op">=</span> np.mean(<span class="dv">1</span> <span class="op">/</span> diff, axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Apply the nonlinear shrinkage formula</span></span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    c <span class="op">=</span> N <span class="op">/</span> T</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    denom <span class="op">=</span> np.<span class="bu">abs</span>(<span class="dv">1</span> <span class="op">-</span> c <span class="op">-</span> c <span class="op">*</span> evals <span class="op">*</span> m_hat)<span class="op">**</span><span class="dv">2</span></span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    d_star <span class="op">=</span> evals <span class="op">/</span> denom</span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Reconstruct</span></span>
-<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    Sigma_nonlinear <span class="op">=</span> evecs <span class="op">@</span> np.diag(d_star) <span class="op">@</span> evecs.T</span>
-<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Sigma_nonlinear, d_star</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
 </div>
-<p>The core of nonlinear shrinkage is the mapping from sample eigenvalues <span class="math inline">\(\lambda_i\)</span> to corrected population eigenvalues <span class="math inline">\(d_i^*\)</span>. The plot below shows this mapping for <span class="math inline">\(N = 500\)</span>, <span class="math inline">\(T = 1000\)</span>, with the identity as the true covariance. The characteristic “S-shape” is clearly visible: small eigenvalues are pulled up (above the dashed 45-degree line) and large eigenvalues are pulled down (below it), counteracting the spectral smearing effect predicted by the Marchenko-Pastur law.</p>
-<div id="5fafb837" class="cell" data-execution_count="7">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>N_viz <span class="op">=</span> <span class="dv">500</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>T_viz <span class="op">=</span> <span class="dv">1000</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>X_viz <span class="op">=</span> np.random.normal(<span class="dv">0</span>, <span class="dv">1</span>, (T_viz, N_viz))</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>_, d_star_viz <span class="op">=</span> nonlinear_shrinkage(X_viz)</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>S_viz <span class="op">=</span> np.cov(X_viz, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>evals_viz <span class="op">=</span> np.linalg.eigvalsh(S_viz)</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>df_shrinkage <span class="op">=</span> pd.DataFrame({</span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Sample Eigenvalue'</span>: evals_viz,</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Shrunk Eigenvalue'</span>: d_star_viz,</span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>line_df <span class="op">=</span> pd.DataFrame({</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">'x'</span>: [<span class="dv">0</span>, <span class="bu">max</span>(evals_viz)],</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">'y'</span>: [<span class="dv">0</span>, <span class="bu">max</span>(evals_viz)],</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>display(</span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    ggplot(df_shrinkage, aes(x<span class="op">=</span><span class="st">'Sample Eigenvalue'</span>, y<span class="op">=</span><span class="st">'Shrunk Eigenvalue'</span>))</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_point(color<span class="op">=</span>PALETTE[<span class="dv">0</span>], alpha<span class="op">=</span><span class="fl">0.3</span>, size<span class="op">=</span><span class="fl">0.8</span>)</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_line(</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>        aes(x<span class="op">=</span><span class="st">'x'</span>, y<span class="op">=</span><span class="st">'y'</span>),</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        data<span class="op">=</span>line_df,</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>        linetype<span class="op">=</span><span class="st">'dashed'</span>,</span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="st">'black'</span>,</span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        size<span class="op">=</span><span class="fl">0.8</span>,</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> labs(</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Nonlinear Shrinkage Function"</span>,</span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span><span class="st">"Sample Eigenvalue"</span>,</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span><span class="st">"Shrunk Eigenvalue"</span>,</span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> THEME_ACADEMIC</span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+</div>
+<div class="proof-box callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proof
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Split the error into a random part and a fixed part,</p>
+<p><span class="math display">\[
+(1-\delta) S + \delta \mu I - \Sigma = (1-\delta)(S - \Sigma) + \delta (\mu I - \Sigma) .
+\]</span></p>
+<p>Since <span class="math inline">\(\mathbb{E}[S] = \Sigma\)</span>, the cross term vanishes when we square and take expectations. This leaves</p>
+<p><span class="math display">\[
+(1-\delta)^2 \beta^2 + \delta^2 \alpha^2 ,
+\]</span></p>
+<p>where the first term is variance and the second is squared bias. Setting the derivative <span class="math inline">\(-2(1-\delta)\beta^2 + 2\delta\alpha^2\)</span> to zero gives <span class="math inline">\(\delta^*\)</span>. The second derivative is <span class="math inline">\(2(\alpha^2 + \beta^2) &gt; 0\)</span>, so this is the minimum.</p>
+</div>
+</div>
+</div>
+<p>The formula says what we would hope for. We shrink more when <span class="math inline">\(S\)</span> is noisy (<span class="math inline">\(\beta^2\)</span> large) and less when the true matrix is far from the target (<span class="math inline">\(\alpha^2\)</span> large). Both quantities depend on the unknown <span class="math inline">\(\Sigma\)</span>, but <span class="citation" data-cites="ledoit2004well">Ledoit and Wolf (<a href="#ref-ledoit2004well" role="doc-biblioref">2004a</a>)</span> show how to estimate them from the data. In Python, <code>sklearn.covariance.LedoitWolf</code> does this in one line.</p>
+<div id="cell-fig-intensity" class="cell" data-execution_count="4">
 <div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/cell-8-output-1.png" class="quarto-figure quarto-figure-center figure-img" width="672" height="384"></p>
+<div id="fig-intensity" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-intensity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-intensity-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-intensity-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Expected error of linear shrinkage relative to <span class="math inline">\(\|\Sigma\|_F^2\)</span>, for normally distributed data with <span class="math inline">\(N = 200\)</span>. One fifth of the true eigenvalues equal 1, two fifths equal 3 and two fifths equal 10. The dots mark the optimal intensity <span class="math inline">\(\delta^*\)</span>.
+</figcaption>
 </figure>
 </div>
 </div>
 </div>
+<p><a href="#fig-intensity" class="quarto-xref">Figure&nbsp;3</a> shows how much there is to gain. The scarcer the data, the higher the error of the sample covariance matrix at <span class="math inline">\(\delta = 0\)</span>, and the further the optimum moves to the right.</p>
+<p>But linear shrinkage does not really address the distortion from the last chapter. <a href="#eq-linear" class="quarto-xref">Equation&nbsp;2</a> applies one factor to all eigenvalues, while the Marchenko-Pastur law tells us that the error of an eigenvalue depends on where it sits: how far it is from the edge of the spectrum and how many others are close to it. One number cannot correct all of them.</p>
 </section>
-<section id="simulation-study" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="simulation-study"><span class="header-section-number">5</span> Simulation Study</h2>
-<p>We now simulate two scenarios to validate the methods. The first uses pure noise to confirm the Marchenko-Pastur fit (shown above). The second uses a structured covariance matrix to compare the estimation accuracy of all three approaches as the sample size <span class="math inline">\(T\)</span> increases.</p>
-<p>We define the normalized Frobenius loss <span class="math inline">\(\text{Loss}(\hat{\Sigma}, \Sigma) = \| \hat{\Sigma} - \Sigma \|_F / \| \Sigma \|_F\)</span> and generate data from an AR(1) Toeplitz covariance matrix with <span class="math inline">\(N = 100\)</span> and correlation parameter <span class="math inline">\(\rho = 0.5\)</span>. For each value of <span class="math inline">\(T\)</span>, we run 20 trials and report the mean loss.</p>
-<div id="56c46c32" class="cell" data-execution_count="8">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> generate_structured_covariance(N, rho<span class="op">=</span><span class="fl">0.7</span>):</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Generates a Toeplitz covariance matrix (AR(1) process)."""</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array([[rho<span class="op">**</span><span class="bu">abs</span>(i <span class="op">-</span> j) <span class="cf">for</span> j <span class="kw">in</span> <span class="bu">range</span>(N)] <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(N)])</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">100</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>T_values <span class="op">=</span> [<span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">500</span>, <span class="dv">1000</span>]</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>rho <span class="op">=</span> <span class="fl">0.5</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>Sigma_true <span class="op">=</span> generate_structured_covariance(N, rho)</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> []</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> t <span class="kw">in</span> T_values:</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> trial <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">20</span>):</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        Z <span class="op">=</span> np.random.normal(<span class="dv">0</span>, <span class="dv">1</span>, (t, N))</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        L <span class="op">=</span> np.linalg.cholesky(Sigma_true)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        X <span class="op">=</span> Z <span class="op">@</span> L.T</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>        S <span class="op">=</span> np.cov(X, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>        loss_sample <span class="op">=</span> np.linalg.norm(S <span class="op">-</span> Sigma_true, <span class="st">'fro'</span>) <span class="op">/</span> np.linalg.norm(Sigma_true, <span class="st">'fro'</span>)</span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        S_lw, _ <span class="op">=</span> ledoit_wolf_shrinkage(X)</span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>        loss_lw <span class="op">=</span> np.linalg.norm(S_lw <span class="op">-</span> Sigma_true, <span class="st">'fro'</span>) <span class="op">/</span> np.linalg.norm(Sigma_true, <span class="st">'fro'</span>)</span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        S_nl, _ <span class="op">=</span> nonlinear_shrinkage(X)</span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>        loss_nl <span class="op">=</span> np.linalg.norm(S_nl <span class="op">-</span> Sigma_true, <span class="st">'fro'</span>) <span class="op">/</span> np.linalg.norm(Sigma_true, <span class="st">'fro'</span>)</span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>        results.append({<span class="st">'T'</span>: t, <span class="st">'Method'</span>: <span class="st">'Sample Covariance'</span>, <span class="st">'Loss'</span>: loss_sample})</span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>        results.append({<span class="st">'T'</span>: t, <span class="st">'Method'</span>: <span class="st">'Linear Shrinkage'</span>, <span class="st">'Loss'</span>: loss_lw})</span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>        results.append({<span class="st">'T'</span>: t, <span class="st">'Method'</span>: <span class="st">'Nonlinear Shrinkage'</span>, <span class="st">'Loss'</span>: loss_nl})</span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>df_results <span class="op">=</span> pd.DataFrame(results)</span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>df_summary <span class="op">=</span> df_results.groupby([<span class="st">'T'</span>, <span class="st">'Method'</span>])[<span class="st">'Loss'</span>].mean().reset_index()</span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>display(</span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    ggplot(df_summary, aes(x<span class="op">=</span><span class="st">'T'</span>, y<span class="op">=</span><span class="st">'Loss'</span>, color<span class="op">=</span><span class="st">'Method'</span>, group<span class="op">=</span><span class="st">'Method'</span>))</span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_line(size<span class="op">=</span><span class="fl">1.2</span>)</span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_point(size<span class="op">=</span><span class="fl">2.5</span>, fill<span class="op">=</span><span class="st">"white"</span>, stroke<span class="op">=</span><span class="fl">1.2</span>)</span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_color_manual(values<span class="op">=</span>[PALETTE[<span class="dv">0</span>], PALETTE[<span class="dv">2</span>], PALETTE[<span class="dv">7</span>]])</span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_y_log10()</span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> labs(</span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Estimator Convergence (N = 100)"</span>,</span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span><span class="st">"Sample Size (T)"</span>,</span>
-<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span><span class="st">"Normalized Frobenius Loss"</span>,</span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> THEME_ACADEMIC</span>
-<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<section id="nonlinear-shrinkage" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="nonlinear-shrinkage"><span class="header-section-number">4</span> Nonlinear Shrinkage</h2>
+<p>So we give every eigenvalue its own correction. We still keep the eigenvectors <span class="math inline">\(u_1, \dots, u_N\)</span> of <span class="math inline">\(S\)</span>, since without further knowledge about <span class="math inline">\(\Sigma\)</span> there is no reason to prefer other directions, and look for the best eigenvalues to go with them.</p>
+<div class="proposition callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition (Best possible eigenvalues)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Among all matrices of the form <span class="math inline">\(\sum_i d_i \, u_i u_i^\top\)</span>, the one closest to <span class="math inline">\(\Sigma\)</span> in Frobenius norm has</p>
+<p><span class="math display">\[
+d_i^* = u_i^\top \Sigma \, u_i .
+\]</span></p>
+</div>
+</div>
+<div class="proof-box callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proof
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The matrices <span class="math inline">\(u_i u_i^\top\)</span> are orthonormal with respect to the inner product <span class="math inline">\(\langle A, B \rangle = \operatorname{tr}(A^\top B)\)</span>, which induces the Frobenius norm. The closest point is the orthogonal projection of <span class="math inline">\(\Sigma\)</span> onto their span, with coefficients <span class="math inline">\(\langle u_i u_i^\top, \Sigma \rangle = u_i^\top \Sigma \, u_i\)</span>.</p>
+</div>
+</div>
+</div>
+<p>The number <span class="math inline">\(d_i^*\)</span> is the true variance in the direction of the <span class="math inline">\(i\)</span>-th sample eigenvector. We cannot compute it, because it contains <span class="math inline">\(\Sigma\)</span>, but it is the target that every method below tries to hit. <a href="#fig-shrinkers" class="quarto-xref">Figure&nbsp;4</a> shows that this target is not a straight line.</p>
+<div id="cell-fig-shrinkers" class="cell" data-execution_count="5">
 <div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/cell-9-output-1.png" class="quarto-figure quarto-figure-center figure-img" width="672" height="384"></p>
+<div id="fig-shrinkers" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-shrinkers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-shrinkers-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-shrinkers-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Sample eigenvalues against corrected ones for <span class="math inline">\(N = 500\)</span>, <span class="math inline">\(T = 1{,}000\)</span> and true eigenvalues 1, 3 and 10. The grey dots are the best possible corrections <span class="math inline">\(d_i^*\)</span>. Linear shrinkage can only fit a straight line, while the Ledoit-Wolf estimator from <a href="#sec-lw" class="quarto-xref">Section&nbsp;4.3</a> follows the dots without knowing <span class="math inline">\(\Sigma\)</span>, except at the far right, where there are few eigenvalues to learn from. On the dashed line nothing is corrected.
+</figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>All three estimators converge as <span class="math inline">\(T\)</span> increases, but the rates differ substantially. In the most challenging regime (<span class="math inline">\(T = 50\)</span>, so <span class="math inline">\(N/T = 2\)</span>), the sample covariance is by far the worst. Linear shrinkage provides a large improvement by pulling the estimate towards the identity, and nonlinear shrinkage improves further by adapting to the specific spectral shape of the Toeplitz structure. As <span class="math inline">\(T\)</span> grows, the gap between the methods narrows because the sample covariance itself becomes increasingly accurate.</p>
-<p>To visualize the eigenvalue-level correction, we use a spiked covariance model where 10 eigenvalues equal 10 and the remaining 190 equal 1. The scree plot below compares the true population spectrum, the noisy sample eigenvalues, and the nonlinearly shrunk eigenvalues.</p>
-<div id="855ecf5c" class="cell" data-execution_count="9">
-<details class="code-fold">
-<summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">200</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>T <span class="op">=</span> <span class="dv">400</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>n_spikes <span class="op">=</span> <span class="dv">10</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>spike_val <span class="op">=</span> <span class="fl">10.0</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>Sigma_spiked <span class="op">=</span> np.eye(N)</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>Sigma_spiked[:n_spikes, :n_spikes] <span class="op">=</span> spike_val <span class="op">*</span> np.eye(n_spikes)</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> np.random.normal(<span class="dv">0</span>, <span class="dv">1</span>, (T, N))</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>L <span class="op">=</span> np.linalg.cholesky(Sigma_spiked)</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>X_spiked <span class="op">=</span> Z <span class="op">@</span> L.T</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>S_spiked <span class="op">=</span> np.cov(X_spiked, rowvar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>S_nl_spiked, evals_nl <span class="op">=</span> nonlinear_shrinkage(X_spiked)</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>evals_sample <span class="op">=</span> np.sort(np.linalg.eigvalsh(S_spiked))[::<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>evals_true <span class="op">=</span> np.sort(np.linalg.eigvalsh(Sigma_spiked))[::<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>evals_nl <span class="op">=</span> np.sort(evals_nl)[::<span class="op">-</span><span class="dv">1</span>]</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>df_scree <span class="op">=</span> pd.DataFrame({</span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Rank'</span>: np.tile(np.arange(<span class="dv">1</span>, N<span class="op">+</span><span class="dv">1</span>), <span class="dv">3</span>),</span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Eigenvalue'</span>: np.concatenate([evals_true, evals_sample, evals_nl]),</span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Type'</span>: [<span class="st">'True Population'</span>] <span class="op">*</span> N <span class="op">+</span> [<span class="st">'Sample (Noisy)'</span>] <span class="op">*</span> N <span class="op">+</span> [<span class="st">'Nonlinear Shrinkage'</span>] <span class="op">*</span> N,</span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>})</span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>display(</span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    ggplot(df_scree, aes(x<span class="op">=</span><span class="st">'Rank'</span>, y<span class="op">=</span><span class="st">'Eigenvalue'</span>, color<span class="op">=</span><span class="st">'Type'</span>))</span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> geom_line(size<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_y_log10()</span>
-<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> scale_color_manual(values<span class="op">=</span>[PALETTE[<span class="dv">7</span>], PALETTE[<span class="dv">0</span>], PALETTE[<span class="dv">2</span>]])</span>
-<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> labs(</span>
-<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Scree Plot: Spiked Covariance Model"</span>,</span>
-<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>        x<span class="op">=</span><span class="st">"Eigenvalue Rank"</span>,</span>
-<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>        y<span class="op">=</span><span class="st">"Eigenvalue (Log Scale)"</span>,</span>
-<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">+</span> THEME_ACADEMIC</span>
-<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
+<p>There are several ways to approximate the target. They differ mainly in what they assume about <span class="math inline">\(\Sigma\)</span>.</p>
+<section id="eigenvalue-clipping" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="eigenvalue-clipping"><span class="header-section-number">4.1</span> Eigenvalue clipping</h3>
+<p>The most direct use of the Marchenko-Pastur law comes from physicists working on financial data <span class="citation" data-cites="laloux1999">(<a href="#ref-laloux1999" role="doc-biblioref">Laloux et al. 1999</a>)</span>. Everything inside the interval <span class="math inline">\([\lambda_-, \lambda_+]\)</span> could be pure noise, so those eigenvalues are all replaced by their average. Everything above <span class="math inline">\(\lambda_+\)</span> is treated as signal and kept. This is easy to implement and removes the dangerous small eigenvalues, but the large ones are still too large.</p>
+</section>
+<section id="spiked-models" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="spiked-models"><span class="header-section-number">4.2</span> Spiked models</h3>
+<p>The spiked covariance model <span class="citation" data-cites="johnstone2001">(<a href="#ref-johnstone2001" role="doc-biblioref">Johnstone 2001</a>)</span> makes this picture precise. All true eigenvalues equal 1, except for a few larger ones, the <strong>spikes</strong>. For stock returns, the spikes would be the market and a few industry factors. A true spike <span class="math inline">\(\ell\)</span> does not show up at <span class="math inline">\(\ell\)</span> in the sample. As <span class="math inline">\(N, T \to \infty\)</span> with <span class="math inline">\(N/T \to c\)</span>, it moves to <span class="citation" data-cites="baik2006">(<a href="#ref-baik2006" role="doc-biblioref">Baik and Silverstein 2006</a>)</span></p>
+<p><span id="eq-spike"><span class="math display">\[
+\lambda(\ell) = \ell \left( 1 + \frac{c}{\ell - 1} \right)
+\qquad \text{if } \ell &gt; 1 + \sqrt{c} .
+\tag{3}\]</span></span></p>
+<p>If <span class="math inline">\(\ell \leq 1 + \sqrt{c}\)</span>, the spike disappears in the noise: its sample eigenvalue ends up at the edge <span class="math inline">\(\lambda_+\)</span>, just as it would without any spike. This sharp threshold is known as the BBP transition, after <span class="citation" data-cites="baik2005">Baik et al. (<a href="#ref-baik2005" role="doc-biblioref">2005</a>)</span>.</p>
+<div id="cell-fig-spikes" class="cell" data-execution_count="6">
 <div class="cell-output cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="index_files/figure-html/cell-10-output-1.png" class="quarto-figure quarto-figure-center figure-img" width="672" height="384"></p>
+<div id="fig-spikes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-spikes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-spikes-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-spikes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Sample eigenvalues in a spiked model with <span class="math inline">\(N = 1{,}000\)</span>, <span class="math inline">\(T = 2{,}000\)</span> and four true spikes at 1.5, 3, 5 and 7 (open circles). The three larger spikes appear too far to the right (filled circles). The spike at 1.5 is below the threshold <span class="math inline">\(1 + \sqrt{c} \approx 1.71\)</span> and stays hidden in the noise.
+</figcaption>
 </figure>
 </div>
 </div>
 </div>
-<p>The sample eigenvalues overestimate the signal spikes and underestimate the noise floor. The nonlinear shrinkage successfully pulls the large eigenvalues down and the small eigenvalues up, recovering the population spectrum far more accurately.</p>
+<p>Because the shift is known, it can be undone. Solving <a href="#eq-spike" class="quarto-xref">Equation&nbsp;3</a> for <span class="math inline">\(\ell\)</span> gives the true spike behind a sample eigenvalue <span class="math inline">\(\lambda &gt; \lambda_+\)</span>,</p>
+<p><span id="eq-unspike"><span class="math display">\[
+\ell(\lambda) = \frac{1}{2} \left( \lambda + 1 - c + \sqrt{(\lambda + 1 - c)^2 - 4 \lambda} \right) .
+\tag{4}\]</span></span></p>
+<p>This is not yet the best correction, because the sample eigenvectors are off as well. The angle <span class="math inline">\(\theta\)</span> between the sample eigenvector and the true one does not vanish in the limit, but satisfies</p>
+<p><span class="math display">\[
+\cos^2 \theta = \frac{1 - c / (\ell - 1)^2}{1 + c / (\ell - 1)} .
+\]</span></p>
+<p>The sample eigenvector therefore points only partly in the direction of the spike, where the variance is <span class="math inline">\(\ell\)</span>, and partly in directions where the variance is 1. This gives the optimal formula of <span class="citation" data-cites="donoho2018">Donoho et al. (<a href="#ref-donoho2018" role="doc-biblioref">2018</a>)</span> for the Frobenius norm,</p>
+<p><span id="eq-donoho"><span class="math display">\[
+d(\lambda) =
+\begin{cases}
+\ell \cos^2 \theta + \sin^2 \theta &amp; \text{if } \lambda &gt; \lambda_+ , \\
+1 &amp; \text{otherwise,}
+\end{cases}
+\tag{5}\]</span></span></p>
+<p>with <span class="math inline">\(\ell = \ell(\lambda)\)</span> from <a href="#eq-unspike" class="quarto-xref">Equation&nbsp;4</a>. It is the limit of the best possible correction <span class="math inline">\(d_i^*\)</span>. For a true spike at 5 and <span class="math inline">\(c = 0.5\)</span>, as in <a href="#fig-spikes" class="quarto-xref">Figure&nbsp;5</a>, the sample eigenvalue is about 5.6 and the optimal correction about 4.4, which is less than the spike itself. Other error measures lead to other formulas, and the paper lists many of them.</p>
+<p>The method works very well when a few strong factors stand out from the noise, and less well when there is no clear gap.</p>
 </section>
-<section id="conclusion" class="level2" data-number="6">
-<h2 data-number="6" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">6</span> Conclusion</h2>
-<p>In high-dimensional statistics, the sample covariance matrix is untrustworthy due to the “curse of dimensionality,” which manifests as a deterministic spreading of eigenvalues described by the Marchenko-Pastur law. Linear shrinkage <span class="citation" data-cites="ledoit2004well">(<a href="#ref-ledoit2004well" role="doc-biblioref">Ledoit and Wolf 2004</a>)</span> offers a robust improvement by pulling the matrix towards a stable target, effectively reducing variance at the cost of some bias. Nonlinear shrinkage <span class="citation" data-cites="ledoit2020power">(<a href="#ref-ledoit2020power" role="doc-biblioref">Ledoit and Wolf 2022</a>)</span> takes this a step further by using Random Matrix Theory to optimally correct individual eigenvalues. It effectively inverts the Marchenko-Pastur equation to recover the population spectrum.</p>
-<p>For practitioners, the choice between methods depends on the dimensionality ratio <span class="math inline">\(N/T\)</span>. When this ratio is small (below roughly 0.1), the sample covariance is generally sufficient. In the moderate regime, linear shrinkage is a robust and easy-to-implement baseline that has become standard in finance. When <span class="math inline">\(N/T\)</span> is large but below 1, nonlinear shrinkage provides significant gains by correcting the specific spectral distortion predicted by RMT, making it ideal for high-dimensional portfolios. In the singular regime (<span class="math inline">\(N &gt; T\)</span>), shrinkage is strictly necessary. Nonlinear shrinkage remains preferred when <span class="math inline">\(T\)</span> is reasonably large (say, above 100), but for extremely small samples the estimation of the spectral density becomes noisy and linear shrinkage towards a structured target is often safer.</p>
-
-
-
+<section id="sec-lw" class="level3" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="sec-lw"><span class="header-section-number">4.3</span> The Ledoit-Wolf estimator</h3>
+<p>The most general version assumes no particular shape for the true eigenvalues. The key result is that in the limit, the target <span class="math inline">\(d_i^*\)</span> depends on <span class="math inline">\(\Sigma\)</span> only through the distribution of the <em>sample</em> eigenvalues, which we can see. For <span class="math inline">\(c &lt; 1\)</span>, with <span class="math inline">\(f\)</span> the limiting density of the sample eigenvalues, the correction is <span class="citation" data-cites="ledoit2020analytical">(<a href="#ref-ledoit2020analytical" role="doc-biblioref">Ledoit and Wolf 2020</a>)</span></p>
+<p><span id="eq-lw"><span class="math display">\[
+\begin{aligned}
+d(\lambda) &amp;= \frac{\lambda}{\big( \pi c \lambda f(\lambda) \big)^2 + \big( 1 - c - \pi c \lambda \, \mathcal{H}_f(\lambda) \big)^2}, \\[6pt]
+\mathcal{H}_f(\lambda) &amp;= \frac{1}{\pi} \, \mathrm{PV}\!\!\int \frac{f(x)}{x - \lambda} \, dx .
+\end{aligned}
+\tag{6}\]</span></span></p>
+<p>The function <span class="math inline">\(\mathcal{H}_f\)</span> is the Hilbert transform of <span class="math inline">\(f\)</span>. It is positive if most eigenvalues near <span class="math inline">\(\lambda\)</span> lie above it and negative if most lie below, so it pulls each eigenvalue towards its neighbours. This is the local correction that linear shrinkage is missing. In practice <span class="math inline">\(f\)</span> is estimated from the sample eigenvalues with a kernel, similar to a smoothed histogram, and plugged into the formula.</p>
 </section>
-
-<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+</section>
+<section id="does-it-matter" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="does-it-matter"><span class="header-section-number">5</span> Does It Matter?</h2>
+<p>It matters most when we need the inverse <span class="math inline">\(\Sigma^{-1}\)</span>. The smallest eigenvalues of <span class="math inline">\(S\)</span> are the ones that are too close to zero, and inverting turns them into the largest. The directions we know least about then dominate the result. This affects many standard methods, from linear discriminant analysis to portfolio optimization.</p>
+<p>The multivariate normal distribution is the simplest example. The log-density of <span class="math inline">\(\mathcal{N}(0, \Sigma)\)</span> is</p>
+<p><span class="math display">\[
+\log p_\Sigma(x) = -\tfrac{1}{2} \left( N \log 2\pi + \log |\Sigma| + x^\top \Sigma^{-1} x \right) .
+\]</span></p>
+<p>It contains both the inverse and the determinant of <span class="math inline">\(\Sigma\)</span>. If we plug in <span class="math inline">\(S\)</span>, the small eigenvalues hurt us twice, and for <span class="math inline">\(c &gt; 1\)</span> the density does not even exist.</p>
+<p><a href="#fig-density" class="quarto-xref">Figure&nbsp;6</a> compares the three estimators. It measures how much log-density we lose on new data, on average, by using an estimate <span class="math inline">\(\hat\Sigma\)</span> instead of the true <span class="math inline">\(\Sigma\)</span>. This is the Kullback-Leibler divergence between the two distributions,</p>
+<p><span class="math display">\[
+\mathbb{E}\!\left[ \log \frac{p_\Sigma(X)}{p_{\hat\Sigma}(X)} \right]
+= \frac{1}{2} \left( \operatorname{tr}(\hat\Sigma^{-1} \Sigma) - N - \log \frac{|\Sigma|}{|\hat\Sigma|} \right) .
+\]</span></p>
+<div id="cell-fig-density" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div id="fig-density" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-density-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-density-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-density-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Log-density lost per dimension when a normal distribution with <span class="math inline">\(N = 100\)</span> dimensions is fitted to simulated data (lower is better). The variables share one strong and three weaker common factors. Averages over 40 samples. For <span class="math inline">\(c \geq 1\)</span> the sample covariance matrix cannot be used.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The sample covariance matrix is only competitive when there is plenty of data, and it breaks down quickly as <span class="math inline">\(c\)</span> approaches 1. Linear shrinkage prevents the breakdown. Nonlinear shrinkage does much better still in this example, because the strong common factor produces one very large eigenvalue. A single shrinkage factor has to leave that eigenvalue roughly in place, so it cannot do enough for the many small ones.</p>
+<p>The gap is not always this wide. It shrinks when the true eigenvalues lie closer together. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-baik2005" class="csl-entry" role="listitem">
+Baik, Jinho, Gérard Ben Arous, and Sandrine Péché. 2005. <span>“Phase Transition of the Largest Eigenvalue for Nonnull Complex Sample Covariance Matrices.”</span> <em>The Annals of Probability</em> 33 (5): 1643–97. <a href="https://doi.org/10.1214/009117905000000233">https://doi.org/10.1214/009117905000000233</a>.
+</div>
+<div id="ref-baik2006" class="csl-entry" role="listitem">
+Baik, Jinho, and Jack W. Silverstein. 2006. <span>“Eigenvalues of Large Sample Covariance Matrices of Spiked Population Models.”</span> <em>Journal of Multivariate Analysis</em> 97 (6): 1382–408. <a href="https://doi.org/10.1016/j.jmva.2005.08.003">https://doi.org/10.1016/j.jmva.2005.08.003</a>.
+</div>
+<div id="ref-donoho2018" class="csl-entry" role="listitem">
+Donoho, David, Matan Gavish, and Iain Johnstone. 2018. <span>“Optimal Shrinkage of Eigenvalues in the Spiked Covariance Model.”</span> <em>The Annals of Statistics</em> 46 (4): 1742–78. <a href="https://doi.org/10.1214/17-AOS1601">https://doi.org/10.1214/17-AOS1601</a>.
+</div>
+<div id="ref-johnstone2001" class="csl-entry" role="listitem">
+Johnstone, Iain M. 2001. <span>“On the Distribution of the Largest Eigenvalue in Principal Components Analysis.”</span> <em>The Annals of Statistics</em> 29 (2): 295–327. <a href="https://doi.org/10.1214/aos/1009210544">https://doi.org/10.1214/aos/1009210544</a>.
+</div>
+<div id="ref-laloux1999" class="csl-entry" role="listitem">
+Laloux, Laurent, Pierre Cizeau, Jean-Philippe Bouchaud, and Marc Potters. 1999. <span>“Noise Dressing of Financial Correlation Matrices.”</span> <em>Physical Review Letters</em> 83 (7): 1467–70. <a href="https://doi.org/10.1103/PhysRevLett.83.1467">https://doi.org/10.1103/PhysRevLett.83.1467</a>.
+</div>
 <div id="ref-ledoit2004well" class="csl-entry" role="listitem">
-Ledoit, Olivier, and Michael Wolf. 2004. <span>“A Well-Conditioned Estimator for Large-Dimensional Covariance Matrices.”</span> <em>Journal of Multivariate Analysis</em> 88 (2): 365–411.
+Ledoit, Olivier, and Michael Wolf. 2004a. <span>“A Well-Conditioned Estimator for Large-Dimensional Covariance Matrices.”</span> <em>Journal of Multivariate Analysis</em> 88 (2): 365–411.
 </div>
-<div id="ref-ledoit2020power" class="csl-entry" role="listitem">
-Ledoit, Olivier, and Michael Wolf. 2022. <span>“The Power of (Non-) Linear Shrinking: A Review and Guide to Covariance Matrix Estimation.”</span> <em>Journal of Financial Econometrics</em> 20 (1): 187–218.
+<div id="ref-ledoit2004honey" class="csl-entry" role="listitem">
+Ledoit, Olivier, and Michael Wolf. 2004b. <span>“Honey, <span>I</span> Shrunk the Sample Covariance Matrix.”</span> <em>The Journal of Portfolio Management</em> 30 (4): 110–19. <a href="https://doi.org/10.3905/jpm.2004.110">https://doi.org/10.3905/jpm.2004.110</a>.
+</div>
+<div id="ref-ledoit2020analytical" class="csl-entry" role="listitem">
+Ledoit, Olivier, and Michael Wolf. 2020. <span>“Analytical Nonlinear Shrinkage of Large-Dimensional Covariance Matrices.”</span> <em>The Annals of Statistics</em> 48 (5): 3043–65. <a href="https://doi.org/10.1214/19-AOS1921">https://doi.org/10.1214/19-AOS1921</a>.
 </div>
 <div id="ref-marchenko1967distribution" class="csl-entry" role="listitem">
 Marchenko, Vladimir A, and Leonid A Pastur. 1967. <span>“Distribution of Eigenvalues for Some Sets of Random Matrices.”</span> <em>Matematicheskii Sbornik</em> 114 (4): 507–36.
 </div>
-</div></section></div></main> <!-- /main -->
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
 <script>
 /* ============================================================
    Dark / light mode icon for Quarto's color-scheme toggle.
