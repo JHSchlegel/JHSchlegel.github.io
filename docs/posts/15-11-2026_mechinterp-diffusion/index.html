@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.6.40">
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,10 +12,16 @@
 
 <title>Opening the Black Box of Stable Diffusion: Features, Time, and Circuits – Jan Schlegel</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -27,7 +33,6 @@ ul.task-list li input[type="checkbox"] {
 div.csl-bib-body { }
 div.csl-entry {
   clear: both;
-  margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
   margin-left:2em;
@@ -53,17 +58,21 @@ div.csl-indent {
 <script src="../../site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="../../">
 <link href="../../logo.png" rel="icon" type="image/png">
-<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../../site_libs/quarto-html/popper.min.js"></script>
 <script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-549806ee2085284f45b00abea8c6df48.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-8ea72dc5fed832574809a9c94082fbbb.css" rel="prefetch" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-eec8b984b70d4136b00313aa3d0f56c3.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../../site_libs/bootstrap/bootstrap-dark-9ac850439c7ce24209f8d151cbd4826e.min.css" rel="prefetch" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-9ab753d06a0306e5d56ba3daf0365a51.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-bc189f3c54893db4434791ac7fdef7df.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-9ab753d06a0306e5d56ba3daf0365a51.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -94,7 +103,7 @@ div.csl-indent {
 <meta name="color-scheme" content="dark light">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -107,7 +116,7 @@ const typesetMath = (el) => {
     var macros = [];
     for (var i = 0; i < mathElements.length; i++) {
       var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN") {
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
         window.katex.render(texText.data, mathElements[i], {
           displayMode: mathElements[i].classList.contains('display'),
           throwOnError: false,
@@ -126,22 +135,192 @@ window.Quarto = {
 <link rel="stylesheet" href="../../custom.css">
 </head>
 
-<body class="nav-fixed">
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top quarto-banner">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="../../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../../profile.jpg" alt="Jan Schlegel" class="navbar-logo">
+    <img src="../../profile.jpg" alt="Jan Schlegel" class="navbar-logo light-content">
+    <img src="../../profile.jpg" alt="Jan Schlegel" class="navbar-logo dark-content">
     </a>
     <a class="navbar-brand" href="../../index.html">
     <span class="navbar-title">Jan Schlegel</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -181,8 +360,9 @@ window.Quarto = {
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
-  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -233,7 +413,7 @@ window.Quarto = {
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
@@ -273,7 +453,8 @@ window.Quarto = {
 </nav>
     </div>
 <!-- main -->
-<main class="content quarto-banner-title-block" id="quarto-document-content">
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
 
 
 
@@ -303,9 +484,9 @@ window.Quarto = {
 <h3 data-number="2.1" class="anchored" data-anchor-id="latent-diffusion-in-two-paragraphs"><span class="header-section-number">2.1</span> Latent Diffusion in Two Paragraphs</h3>
 <p>A diffusion model learns to undo a gradual noising process. The forward process turns a data point <span class="math inline">\(\boldsymbol{x}_0\)</span> into noise via <span class="math display">\[
 \boldsymbol{x}_t = \sqrt{\bar{\alpha}_t}\,\boldsymbol{x}_0 + \sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon}, \qquad \boldsymbol{\epsilon}\sim\mathcal{N}(\boldsymbol{0},\boldsymbol{I}),
-\]</span> and a network <span class="math inline">\(\boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\boldsymbol{x}_t, t)\)</span> is trained to predict the noise that was added <span class="citation" data-cites="ho2020denoisingdiffusionprobabilisticmodels">(<a href="#ref-ho2020denoisingdiffusionprobabilisticmodels" role="doc-biblioref">Ho, Jain, and Abbeel 2020</a>)</span>: <span class="math display">\[
+\]</span> and a network <span class="math inline">\(\boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\boldsymbol{x}_t, t)\)</span> is trained to predict the noise that was added <span class="citation" data-cites="ho2020denoisingdiffusionprobabilisticmodels">(<a href="#ref-ho2020denoisingdiffusionprobabilisticmodels" role="doc-biblioref">Ho et al. 2020</a>)</span>: <span class="math display">\[
 \mathcal{L}(\boldsymbol{\theta}) = \mathbb{E}_{t,\boldsymbol{x}_0,\boldsymbol{\epsilon}}\left[\big\|\boldsymbol{\epsilon} - \boldsymbol{\epsilon}_{\boldsymbol{\theta}}(\sqrt{\bar{\alpha}_t}\boldsymbol{x}_0+\sqrt{1-\bar{\alpha}_t}\boldsymbol{\epsilon}, t)\big\|^2\right].
-\]</span> Throughout this post I use the continuous-time convention in which <span class="math inline">\(t=1.0\)</span> is pure noise and <span class="math inline">\(t=0.0\)</span> is a clean image. Sampling therefore runs <em>backwards</em> in <span class="math inline">\(t\)</span>, from 1 to 0. If you want the SDE view of all this, I wrote about it in an earlier post.</p>
+\]</span> Throughout this post I use the continuous-time convention in which <span class="math inline">\(t=1.0\)</span> is pure noise and <span class="math inline">\(t=0.0\)</span> is a clean image. Sampling therefore runs <em>backwards</em> in <span class="math inline">\(t\)</span>, from 1 to 0. If you want the SDE view of all this, I wrote about it in an <a href="../../posts/03-04-2025_intro_to_sde/index.html">earlier post</a>.</p>
 <p>Stable Diffusion is a <em>latent</em> diffusion model: the denoising happens in the compressed latent space of a VAE rather than in pixel space, and the noise predictor is a U-Net conditioned on CLIP text embeddings <span class="citation" data-cites="radford2021learningtransferablevisualmodels">(<a href="#ref-radford2021learningtransferablevisualmodels" role="doc-biblioref">Radford et al. 2021</a>)</span> through <strong>cross-attention</strong>. Queries come from the image features, keys and values from the text, so cross-attention is where the prompt is injected into the image. That makes these blocks the natural place to look for interpretable, prompt-related concepts.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -340,7 +521,7 @@ window.Quarto = {
 </section>
 <section id="training-the-sparse-autoencoders" class="level2" data-number="3">
 <h2 data-number="3" class="anchored" data-anchor-id="training-the-sparse-autoencoders"><span class="header-section-number">3</span> Training the Sparse Autoencoders</h2>
-<p>I generated activations from SD v2.1 for 50,000 prompts from LAION-COCO <span class="citation" data-cites="schuhmann2022laioncoco">(<a href="#ref-schuhmann2022laioncoco" role="doc-biblioref">Schuhmann et al. 2022</a>)</span>, using DDIM <span class="citation" data-cites="song2022ddim">(<a href="#ref-song2022ddim" role="doc-biblioref">Song, Meng, and Ermon 2022</a>)</span> with 25 steps and classifier-free guidance at scale 9, and recorded the conditional-pass residual updates of two blocks:</p>
+<p>I generated activations from SD v2.1 for 50,000 prompts from LAION-COCO <span class="citation" data-cites="schuhmann2022laioncoco">(<a href="#ref-schuhmann2022laioncoco" role="doc-biblioref">Schuhmann et al. 2022</a>)</span>, using DDIM <span class="citation" data-cites="song2022ddim">(<a href="#ref-song2022ddim" role="doc-biblioref">Song et al. 2022</a>)</span> with 25 steps and classifier-free guidance at scale 9, and recorded the conditional-pass residual updates of two blocks:</p>
 <ul>
 <li><strong><code>down.2.0</code></strong>, in the encoder, previously identified as important for object and style knowledge <span class="citation" data-cites="basu2024mechanisticknowledgelocalizationtexttoimage">(<a href="#ref-basu2024mechanisticknowledgelocalizationtexttoimage" role="doc-biblioref">Basu et al. 2024</a>)</span>;</li>
 <li><strong><code>up.1.1</code></strong>, in the decoder, to see what the upsampling path does.</li>
@@ -407,7 +588,7 @@ window.Quarto = {
 </tr>
 </tbody>
 </table>
-<p>An <span class="math inline">\(R^2\)</span> of roughly 37–40 % may not sound like much, but it is in line with prior SAEs on multi-step diffusion models at similar <span class="math inline">\(n_f\)</span> and <span class="math inline">\(k\)</span> <span class="citation" data-cites="shi2025dissectingmitigatingdiffusionbias tinaz2025emergenceevolutioninterpretableconcepts">(<a href="#ref-shi2025dissectingmitigatingdiffusionbias" role="doc-biblioref">Shi et al. 2025</a>; <a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">Tinaz, Fabian, and Soltanolkotabi 2025</a>)</span>, and when the reconstruction is spliced back into the model the final images stay perceptually close to the originals. With only ten active features out of 5,120 per location, that is a strong compression. No features are dead.</p>
+<p>An <span class="math inline">\(R^2\)</span> of roughly 37–40 % may not sound like much, but it is in line with prior SAEs on multi-step diffusion models at similar <span class="math inline">\(n_f\)</span> and <span class="math inline">\(k\)</span> <span class="citation" data-cites="shi2025dissectingmitigatingdiffusionbias tinaz2025emergenceevolutioninterpretableconcepts">(<a href="#ref-shi2025dissectingmitigatingdiffusionbias" role="doc-biblioref">Shi et al. 2025</a>; <a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">Tinaz et al. 2025</a>)</span>, and when the reconstruction is spliced back into the model the final images stay perceptually close to the originals. With only ten active features out of 5,120 per location, that is a strong compression. No features are dead.</p>
 <p>The bottom rows of the table are the first surprise. <strong>The SAEs were never shown a <span class="math inline">\(768\times768\)</span> generation</strong>, yet reconstruction quality is the same, and the downstream image metrics are even a bit better. I will come back to this.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -418,9 +599,6 @@ window.Quarto = {
 <section id="how-feature-usage-evolves-over-time" class="level3" data-number="3.1">
 <h3 data-number="3.1" class="anchored" data-anchor-id="how-feature-usage-evolves-over-time"><span class="header-section-number">3.1</span> How Feature Usage Evolves over Time</h3>
 <p>A first look at the dictionary through time already shows some structure.</p>
-<div>
-
-</div>
 <div class="quarto-layout-panel" data-layout-ncol="2">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
@@ -457,7 +635,7 @@ window.Quarto = {
 <figcaption>Top-activating images for six <code>down.2.0</code> features. Warmer colours mean higher activation at the feature’s peak timestep.</figcaption>
 </figure>
 </div>
-<p>A familiar taxonomy shows up, close to what others have found in SD models <span class="citation" data-cites="surkov2024unpackingsdxlturbointerpreting cywinski2025saeuron tinaz2025emergenceevolutioninterpretableconcepts">(<a href="#ref-surkov2024unpackingsdxlturbointerpreting" role="doc-biblioref">Surkov et al. 2025</a>; <a href="#ref-cywinski2025saeuron" role="doc-biblioref">Cywiński and Deja 2025</a>; <a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">Tinaz, Fabian, and Soltanolkotabi 2025</a>)</span>. Some features are clearly <strong>objects</strong>: 2165 fires on dog faces, 3094 on roses, 4255 on grassy fields. Others are <strong>styles</strong>: 810 on old group photographs, 1362 on painterly scenes, 2420 on anime. Many other features encode less nameable things such as textures or grid-like layouts.</p>
+<p>A familiar taxonomy shows up, close to what others have found in SD models <span class="citation" data-cites="surkov2024unpackingsdxlturbointerpreting cywinski2025saeuron tinaz2025emergenceevolutioninterpretableconcepts">(<a href="#ref-surkov2024unpackingsdxlturbointerpreting" role="doc-biblioref">Surkov et al. 2025</a>; <a href="#ref-cywinski2025saeuron" role="doc-biblioref">Cywiński and Deja 2025</a>; <a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">Tinaz et al. 2025</a>)</span>. Some features are clearly <strong>objects</strong>: 2165 fires on dog faces, 3094 on roses, 4255 on grassy fields. Others are <strong>styles</strong>: 810 on old group photographs, 1362 on painterly scenes, 2420 on anime. Many other features encode less nameable things such as textures or grid-like layouts.</p>
 </section>
 <section id="steering-the-generation" class="level3" data-number="4.2">
 <h3 data-number="4.2" class="anchored" data-anchor-id="steering-the-generation"><span class="header-section-number">4.2</span> Steering the Generation</h3>
@@ -471,12 +649,12 @@ window.Quarto = {
 \end{cases}
 \]</span></p>
 <div class="callout callout-style-default callout-tip no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-Why the asymmetric intervention?
+<span class="screen-reader-only">Tip</span>Why the asymmetric intervention?
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
@@ -501,7 +679,7 @@ Why the asymmetric intervention?
 <h2 data-number="5" class="anchored" data-anchor-id="a-temporal-hierarchy"><span class="header-section-number">5</span> A Temporal Hierarchy</h2>
 <p>So far every intervention was applied across all 25 steps. The more interesting question is <em>when</em> a feature matters. I split the trajectory into three windows, early (<span class="math inline">\(t\in[0.6,1.0]\)</span>), mid (<span class="math inline">\(t\in[0.2,0.6]\)</span>) and late (<span class="math inline">\(t\in[0.0,0.2]\)</span>), and apply the same interventions only within one window.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset">
-<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true">Early (<span class="math inline">\(t\in[0.6,1.0]\)</span>)</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Mid (<span class="math inline">\(t\in[0.2,0.6]\)</span>)</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false">Late (<span class="math inline">\(t\in[0.0,0.2]\)</span>)</a></li></ul>
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Early (<span class="math inline">\(t\in[0.6,1.0]\)</span>)</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Mid (<span class="math inline">\(t\in[0.2,0.6]\)</span>)</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-3-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-3" role="tab" aria-controls="tabset-1-3" aria-selected="false" href="">Late (<span class="math inline">\(t\in[0.0,0.2]\)</span>)</a></li></ul>
 <div class="tab-content">
 <div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
 <div class="quarto-figure quarto-figure-center">
@@ -586,7 +764,7 @@ Why the asymmetric intervention?
 </tr>
 </tbody>
 </table>
-<p>The effect drops by roughly a factor of two from early to mid and again from mid to late, in both blocks. This matches the frequency-based view of diffusion models as building images coarse-to-fine, low frequencies first <span class="citation" data-cites="dieleman2024spectral">(<a href="#ref-dieleman2024spectral" role="doc-biblioref">Dieleman 2024</a>)</span>. One finding differs from <span class="citation" data-cites="tinaz2025emergenceevolutioninterpretableconcepts">Tinaz, Fabian, and Soltanolkotabi (<a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">2025</a>)</span>, who place stylistic control mainly in the middle stage of SD v1.4. In my experiments, <strong>global style is already set early</strong>. I suspect the difference comes mostly from the intervention: they add features with equal strength to both guidance passes, which, as the callout above shows, weakens a feature’s visual effect considerably.</p>
+<p>The effect drops by roughly a factor of two from early to mid and again from mid to late, in both blocks. This matches the frequency-based view of diffusion models as building images coarse-to-fine, low frequencies first <span class="citation" data-cites="dieleman2024spectral">(<a href="#ref-dieleman2024spectral" role="doc-biblioref">Dieleman 2024</a>)</span>. One finding differs from <span class="citation" data-cites="tinaz2025emergenceevolutioninterpretableconcepts">Tinaz et al. (<a href="#ref-tinaz2025emergenceevolutioninterpretableconcepts" role="doc-biblioref">2025</a>)</span>, who place stylistic control mainly in the middle stage of SD v1.4. In my experiments, <strong>global style is already set early</strong>. I suspect the difference comes mostly from the intervention: they add features with equal strength to both guidance passes, which, as the callout above shows, weakens a feature’s visual effect considerably.</p>
 <section id="cross-resolution-generalisation" class="level3" data-number="5.1">
 <h3 data-number="5.1" class="anchored" data-anchor-id="cross-resolution-generalisation"><span class="header-section-number">5.1</span> Cross-Resolution Generalisation</h3>
 <p>Recall that the SAEs were trained only on <span class="math inline">\(512\times512\)</span> generations. SD v2.1 can also generate at <span class="math inline">\(768\times768\)</span>, which gives a latent with more spatial positions and a somewhat different activation distribution. The reconstruction metrics already showed that the dictionary still fits. The interventions transfer as well:</p>
@@ -649,7 +827,7 @@ Why the asymmetric intervention?
 <figcaption>Measuring the indirect effect of a single SAE feature <span class="math inline">\((\varphi, t)\)</span>. A change at step <span class="math inline">\(t\)</span> alters the next latent and then propagates through every later application of the U-Net until the probe metric is read out at <span class="math inline">\(t_{\text{probe}}\)</span>.</figcaption>
 </figure>
 </div>
-<p>Computing this exactly would take one forward pass per feature per timestep, which is far too expensive. Attribution patching <span class="citation" data-cites="nanda2022attribution kramar2024atp">(<a href="#ref-nanda2022attribution" role="doc-biblioref">Nanda 2022</a>; <a href="#ref-kramar2024atp" role="doc-biblioref">Kramár et al. 2024</a>)</span> replaces it by a first-order Taylor expansion, <span class="math inline">\(\widehat{\operatorname{IE}} = \langle \nabla_{\boldsymbol{a}_v}\mathcal{M},\, \boldsymbol{a}_v^{\text{src}} - \boldsymbol{a}_v^{\text{dest}}\rangle_F\)</span>, which needs only two forward passes and one backward pass for <em>all</em> nodes. Since the linear approximation is known to underestimate effects far upstream, and long-range temporal effects are exactly what I am after, I use <strong>integrated gradients</strong> <span class="citation" data-cites="sundararajan2017axiomaticattributiondeepnetworks">(<a href="#ref-sundararajan2017axiomaticattributiondeepnetworks" role="doc-biblioref">Sundararajan, Taly, and Yan 2017</a>)</span> with <span class="math inline">\(N=10\)</span> interpolation steps instead: <span class="math display">\[
+<p>Computing this exactly would take one forward pass per feature per timestep, which is far too expensive. Attribution patching <span class="citation" data-cites="nanda2022attribution kramar2024atp">(<a href="#ref-nanda2022attribution" role="doc-biblioref">Nanda 2022</a>; <a href="#ref-kramar2024atp" role="doc-biblioref">Kramár et al. 2024</a>)</span> replaces it by a first-order Taylor expansion, <span class="math inline">\(\widehat{\operatorname{IE}} = \langle \nabla_{\boldsymbol{a}_v}\mathcal{M},\, \boldsymbol{a}_v^{\text{src}} - \boldsymbol{a}_v^{\text{dest}}\rangle_F\)</span>, which needs only two forward passes and one backward pass for <em>all</em> nodes. Since the linear approximation is known to underestimate effects far upstream, and long-range temporal effects are exactly what I am after, I use <strong>integrated gradients</strong> <span class="citation" data-cites="sundararajan2017axiomaticattributiondeepnetworks">(<a href="#ref-sundararajan2017axiomaticattributiondeepnetworks" role="doc-biblioref">Sundararajan et al. 2017</a>)</span> with <span class="math inline">\(N=10\)</span> interpolation steps instead: <span class="math display">\[
 \widehat{\operatorname{IE}}_{\text{ig}} = \left\langle \frac{1}{N}\sum_{i=0}^{N-1} \nabla_{\boldsymbol{a}_v}\mathcal{M}\Big|_{\boldsymbol{a}_v = \frac{i}{N}\boldsymbol{a}_v^{\text{dest}} + (1-\frac{i}{N})\boldsymbol{a}_v^{\text{src}}},\; \boldsymbol{a}_v^{\text{src}} - \boldsymbol{a}_v^{\text{dest}} \right\rangle_F .
 \]</span></p>
 <p>For edges I make a Markov assumption and only connect consecutive timesteps <span class="math inline">\((\tau_i,\tau_{i+1})\)</span>. The edge weight is then <span class="math display">\[
@@ -667,9 +845,6 @@ W(v_i, v_j) = \left\langle \boldsymbol{g}_{v_j},\, \frac{\partial \boldsymbol{a}
 <h2 data-number="8" class="anchored" data-anchor-id="anatomy-of-a-cat-vs.-bird-circuit"><span class="header-section-number">8</span> Anatomy of a “Cat vs.&nbsp;Bird” Circuit</h2>
 <p>To test the framework, I picked a simple comparative task. On 50 template prompt pairs such as <em>“A photorealistic image of a black and white [cat / bird] facing the camera”</em>, each with two seeds, I computed node and edge effects in <code>down.2.0</code> over the first five steps (<span class="math inline">\(t\in[0.8, 1.0]\)</span>), where we now know composition is decided. Attribution is computed in both directions (cat → bird and bird → cat) to pick up features whose removal breaks a concept <em>and</em> whose insertion creates it.</p>
 <p>One practical detail turned out to matter. Effect magnitudes vary by orders of magnitude between timesteps:</p>
-<div>
-
-</div>
 <div class="quarto-layout-panel" data-layout-ncol="2">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
@@ -720,9 +895,6 @@ W(v_i, v_j) = \left\langle \boldsymbol{g}_{v_j},\, \frac{\partial \boldsymbol{a}
 <section id="swapping-the-circuit" class="level3" data-number="8.1">
 <h3 data-number="8.1" class="anchored" data-anchor-id="swapping-the-circuit"><span class="header-section-number">8.1</span> Swapping the Circuit</h3>
 <p>As a final test of whether these nodes really control the concept, I use them for <strong>bidirectional activation patching</strong>: in the bird prompt, remove the bird features and insert the cat features, and vice versa.</p>
-<div>
-
-</div>
 <div class="quarto-layout-panel" data-layout-ncol="2">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
@@ -782,734 +954,644 @@ W(v_i, v_j) = \left\langle \boldsymbol{g}_{v_j},\, \frac{\partial \boldsymbol{a}
 
 </section>
 
-<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-basu2024mechanisticknowledgelocalizationtexttoimage" class="csl-entry" role="listitem">
-Basu, Samyadeep, Keivan Rezaei, Priyatham Kattakinda, Ryan Rossi, Cherry Zhao, Vlad Morariu, Varun Manjunatha, and Soheil Feizi. 2024. <span>“On Mechanistic Knowledge Localization in Text-to-Image Generative Models.”</span> <a href="https://arxiv.org/abs/2405.01008">https://arxiv.org/abs/2405.01008</a>.
+Basu, Samyadeep, Keivan Rezaei, Priyatham Kattakinda, et al. 2024. <em>On Mechanistic Knowledge Localization in Text-to-Image Generative Models</em>. <a href="https://arxiv.org/abs/2405.01008">https://arxiv.org/abs/2405.01008</a>.
 </div>
 <div id="ref-bereska2024mechanisticinterpretabilityaisafety" class="csl-entry" role="listitem">
-Bereska, Leonard, and Efstratios Gavves. 2024. <span>“Mechanistic Interpretability for AI Safety – a Review.”</span> <a href="https://arxiv.org/abs/2404.14082">https://arxiv.org/abs/2404.14082</a>.
+Bereska, Leonard, and Efstratios Gavves. 2024. <em>Mechanistic Interpretability for AI Safety – a Review</em>. <a href="https://arxiv.org/abs/2404.14082">https://arxiv.org/abs/2404.14082</a>.
 </div>
 <div id="ref-bricken2023monosemanticity" class="csl-entry" role="listitem">
-Bricken, Trenton, Adly Templeton, Joshua Batson, Brian Chen, Adam Jermyn, Tom Conerly, Nick Turner, et al. 2023. <span>“Towards Monosemanticity: Decomposing Language Models with Dictionary Learning.”</span> <em>Transformer Circuits Thread</em>.
+Bricken, Trenton, Adly Templeton, Joshua Batson, et al. 2023. <span>“Towards Monosemanticity: Decomposing Language Models with Dictionary Learning.”</span> <em>Transformer Circuits Thread</em>.
 </div>
 <div id="ref-cunningham2023sparseautoencodershighlyinterpretable" class="csl-entry" role="listitem">
-Cunningham, Hoagy, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey. 2023. <span>“Sparse Autoencoders Find Highly Interpretable Features in Language Models.”</span> <a href="https://arxiv.org/abs/2309.08600">https://arxiv.org/abs/2309.08600</a>.
+Cunningham, Hoagy, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey. 2023. <em>Sparse Autoencoders Find Highly Interpretable Features in Language Models</em>. <a href="https://arxiv.org/abs/2309.08600">https://arxiv.org/abs/2309.08600</a>.
 </div>
 <div id="ref-cywinski2025saeuron" class="csl-entry" role="listitem">
-Cywiński, Bartosz, and Kamil Deja. 2025. <span>“SAeUron: Interpretable Concept Unlearning in Diffusion Models with Sparse Autoencoders.”</span> <a href="https://arxiv.org/abs/2501.18052">https://arxiv.org/abs/2501.18052</a>.
+Cywiński, Bartosz, and Kamil Deja. 2025. <em>SAeUron: Interpretable Concept Unlearning in Diffusion Models with Sparse Autoencoders</em>. <a href="https://arxiv.org/abs/2501.18052">https://arxiv.org/abs/2501.18052</a>.
 </div>
 <div id="ref-dieleman2024spectral" class="csl-entry" role="listitem">
-Dieleman, Sander. 2024. <span>“Diffusion Is Spectral Autoregression.”</span> <a href="https://sander.ai/2024/09/02/spectral-autoregression.html">https://sander.ai/2024/09/02/spectral-autoregression.html</a>.
+Dieleman, Sander. 2024. <em>Diffusion Is Spectral Autoregression</em>. <a href="https://sander.ai/2024/09/02/spectral-autoregression.html">https://sander.ai/2024/09/02/spectral-autoregression.html</a>.
 </div>
 <div id="ref-elhage2022toymodelssuperposition" class="csl-entry" role="listitem">
-Elhage, Nelson, Tristan Hume, Catherine Olsson, Nicholas Schiefer, Tom Henighan, Shauna Kravec, Zac Hatfield-Dodds, et al. 2022. <span>“Toy Models of Superposition.”</span> <a href="https://arxiv.org/abs/2209.10652">https://arxiv.org/abs/2209.10652</a>.
+Elhage, Nelson, Tristan Hume, Catherine Olsson, et al. 2022. <em>Toy Models of Superposition</em>. <a href="https://arxiv.org/abs/2209.10652">https://arxiv.org/abs/2209.10652</a>.
 </div>
 <div id="ref-gao2024scalingevaluatingsparseautoencoders" class="csl-entry" role="listitem">
-Gao, Leo, Tom Dupré la Tour, Henk Tillman, Gabriel Goh, Rajan Troll, Alec Radford, Ilya Sutskever, Jan Leike, and Jeffrey Wu. 2024. <span>“Scaling and Evaluating Sparse Autoencoders.”</span> <a href="https://arxiv.org/abs/2406.04093">https://arxiv.org/abs/2406.04093</a>.
+Gao, Leo, Tom Dupré la Tour, Henk Tillman, et al. 2024. <em>Scaling and Evaluating Sparse Autoencoders</em>. <a href="https://arxiv.org/abs/2406.04093">https://arxiv.org/abs/2406.04093</a>.
 </div>
 <div id="ref-ho2020denoisingdiffusionprobabilisticmodels" class="csl-entry" role="listitem">
-Ho, Jonathan, Ajay Jain, and Pieter Abbeel. 2020. <span>“Denoising Diffusion Probabilistic Models.”</span> <a href="https://arxiv.org/abs/2006.11239">https://arxiv.org/abs/2006.11239</a>.
+Ho, Jonathan, Ajay Jain, and Pieter Abbeel. 2020. <em>Denoising Diffusion Probabilistic Models</em>. <a href="https://arxiv.org/abs/2006.11239">https://arxiv.org/abs/2006.11239</a>.
 </div>
 <div id="ref-hu2021loralowrankadaptationlarge" class="csl-entry" role="listitem">
-Hu, Edward J., Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen. 2021. <span>“LoRA: Low-Rank Adaptation of Large Language Models.”</span> <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a>.
+Hu, Edward J., Yelong Shen, Phillip Wallis, et al. 2021. <em>LoRA: Low-Rank Adaptation of Large Language Models</em>. <a href="https://arxiv.org/abs/2106.09685">https://arxiv.org/abs/2106.09685</a>.
 </div>
 <div id="ref-kramar2024atp" class="csl-entry" role="listitem">
-Kramár, János, Tom Lieberum, Rohin Shah, and Neel Nanda. 2024. <span>“AtP*: An Efficient and Scalable Method for Localizing LLM Behaviour to Components.”</span> <a href="https://arxiv.org/abs/2403.00745">https://arxiv.org/abs/2403.00745</a>.
+Kramár, János, Tom Lieberum, Rohin Shah, and Neel Nanda. 2024. <em>AtP*: An Efficient and Scalable Method for Localizing LLM Behaviour to Components</em>. <a href="https://arxiv.org/abs/2403.00745">https://arxiv.org/abs/2403.00745</a>.
 </div>
 <div id="ref-lindsey2024sparsecrosscoder" class="csl-entry" role="listitem">
-Lindsey, Jack, Adly Templeton, Jonathan Marcus, Thomas Conerly, Joshua Batson, and Christopher Olah. 2024. <span>“Sparse Crosscoders for Cross-Layer Features and Model Diffing.”</span> <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2024/crosscoders/index.html">https://transformer-circuits.pub/2024/crosscoders/index.html</a>.
+Lindsey, Jack, Adly Templeton, Jonathan Marcus, Thomas Conerly, Joshua Batson, and Christopher Olah. 2024. <span>“Sparse Crosscoders for Cross-Layer Features and Model Diffing.”</span> In <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2024/crosscoders/index.html">https://transformer-circuits.pub/2024/crosscoders/index.html</a>.
 </div>
 <div id="ref-makhzani2014ksparseautoencoders" class="csl-entry" role="listitem">
-Makhzani, Alireza, and Brendan Frey. 2014. <span>“K-Sparse Autoencoders.”</span> <a href="https://arxiv.org/abs/1312.5663">https://arxiv.org/abs/1312.5663</a>.
+Makhzani, Alireza, and Brendan Frey. 2014. <em>K-Sparse Autoencoders</em>. <a href="https://arxiv.org/abs/1312.5663">https://arxiv.org/abs/1312.5663</a>.
 </div>
 <div id="ref-marks2025sparsefeaturecircuitsdiscovering" class="csl-entry" role="listitem">
-Marks, Samuel, Can Rager, Eric J. Michaud, Yonatan Belinkov, David Bau, and Aaron Mueller. 2025. <span>“Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs in Language Models.”</span> <a href="https://arxiv.org/abs/2403.19647">https://arxiv.org/abs/2403.19647</a>.
+Marks, Samuel, Can Rager, Eric J. Michaud, Yonatan Belinkov, David Bau, and Aaron Mueller. 2025. <em>Sparse Feature Circuits: Discovering and Editing Interpretable Causal Graphs in Language Models</em>. <a href="https://arxiv.org/abs/2403.19647">https://arxiv.org/abs/2403.19647</a>.
 </div>
 <div id="ref-nanda2022attribution" class="csl-entry" role="listitem">
-Nanda, Neel. 2022. <span>“Attribution Patching: Activation Patching at Industrial Scale.”</span> <a href="https://www.neelnanda.io/mechanistic-interpretability/attribution-patching" class="uri">https://www.neelnanda.io/mechanistic-interpretability/attribution-patching</a>.
+Nanda, Neel. 2022. <em>Attribution Patching: Activation Patching at Industrial Scale</em>. <a href="https://www.neelnanda.io/mechanistic-interpretability/attribution-patching" class="uri">Https://www.neelnanda.io/mechanistic-interpretability/attribution-patching</a>.
 </div>
 <div id="ref-pearl2001direct" class="csl-entry" role="listitem">
-Pearl, Judea. 2001. <span>“Direct and Indirect Effects.”</span> In <em>Proceedings of the Seventeenth Conference on Uncertainty in Artificial Intelligence</em>, 411–20. UAI’01. San Francisco, CA, USA: Morgan Kaufmann Publishers Inc.
+Pearl, Judea. 2001. <span>“Direct and Indirect Effects.”</span> <em>Proceedings of the Seventeenth Conference on Uncertainty in Artificial Intelligence</em> (San Francisco, CA, USA), UAI’01, 411–20.
 </div>
 <div id="ref-radford2021learningtransferablevisualmodels" class="csl-entry" role="listitem">
-Radford, Alec, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, et al. 2021. <span>“Learning Transferable Visual Models from Natural Language Supervision.”</span> <a href="https://arxiv.org/abs/2103.00020">https://arxiv.org/abs/2103.00020</a>.
+Radford, Alec, Jong Wook Kim, Chris Hallacy, et al. 2021. <em>Learning Transferable Visual Models from Natural Language Supervision</em>. <a href="https://arxiv.org/abs/2103.00020">https://arxiv.org/abs/2103.00020</a>.
 </div>
 <div id="ref-rombach2022highresolutionimagesynthesislatent" class="csl-entry" role="listitem">
-Rombach, Robin, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Björn Ommer. 2022. <span>“High-Resolution Image Synthesis with Latent Diffusion Models.”</span> <a href="https://arxiv.org/abs/2112.10752">https://arxiv.org/abs/2112.10752</a>.
+Rombach, Robin, Andreas Blattmann, Dominik Lorenz, Patrick Esser, and Björn Ommer. 2022. <em>High-Resolution Image Synthesis with Latent Diffusion Models</em>. <a href="https://arxiv.org/abs/2112.10752">https://arxiv.org/abs/2112.10752</a>.
 </div>
 <div id="ref-schuhmann2022laioncoco" class="csl-entry" role="listitem">
-Schuhmann, Christoph, Andreas Köpf, Richard Vencu, Theo Coombes, Romain Beaumont, and Benjamin Trom. 2022. <span>“Laion Coco: 600m Synthetic Captions from Laion2b-En.”</span> LAION Blog. <a href="https://laion.ai/blog/laion-coco/">https://laion.ai/blog/laion-coco/</a>.
+Schuhmann, Christoph, Andreas Köpf, Richard Vencu, Theo Coombes, Romain Beaumont, and Benjamin Trom. 2022. <em>Laion Coco: 600m Synthetic Captions from Laion2b-En</em>. LAION Blog. <a href="https://laion.ai/blog/laion-coco/">https://laion.ai/blog/laion-coco/</a>.
 </div>
 <div id="ref-shi2025dissectingmitigatingdiffusionbias" class="csl-entry" role="listitem">
-Shi, Yingdong, Changming Li, Yifan Wang, Yongxiang Zhao, Anqi Pang, Sibei Yang, Jingyi Yu, and Kan Ren. 2025. <span>“Dissecting and Mitigating Diffusion Bias via Mechanistic Interpretability.”</span> <a href="https://arxiv.org/abs/2503.20483">https://arxiv.org/abs/2503.20483</a>.
+Shi, Yingdong, Changming Li, Yifan Wang, et al. 2025. <em>Dissecting and Mitigating Diffusion Bias via Mechanistic Interpretability</em>. <a href="https://arxiv.org/abs/2503.20483">https://arxiv.org/abs/2503.20483</a>.
 </div>
 <div id="ref-song2022ddim" class="csl-entry" role="listitem">
-Song, Jiaming, Chenlin Meng, and Stefano Ermon. 2022. <span>“Denoising Diffusion Implicit Models.”</span> <a href="https://arxiv.org/abs/2010.02502">https://arxiv.org/abs/2010.02502</a>.
+Song, Jiaming, Chenlin Meng, and Stefano Ermon. 2022. <em>Denoising Diffusion Implicit Models</em>. <a href="https://arxiv.org/abs/2010.02502">https://arxiv.org/abs/2010.02502</a>.
 </div>
 <div id="ref-sundararajan2017axiomaticattributiondeepnetworks" class="csl-entry" role="listitem">
-Sundararajan, Mukund, Ankur Taly, and Qiqi Yan. 2017. <span>“Axiomatic Attribution for Deep Networks.”</span> <a href="https://arxiv.org/abs/1703.01365">https://arxiv.org/abs/1703.01365</a>.
+Sundararajan, Mukund, Ankur Taly, and Qiqi Yan. 2017. <em>Axiomatic Attribution for Deep Networks</em>. <a href="https://arxiv.org/abs/1703.01365">https://arxiv.org/abs/1703.01365</a>.
 </div>
 <div id="ref-surkov2024unpackingsdxlturbointerpreting" class="csl-entry" role="listitem">
-Surkov, Viacheslav, Chris Wendler, Antonio Mari, Mikhail Terekhov, Justin Deschenaux, Robert West, Caglar Gulcehre, and David Bau. 2025. <span>“One-Step Is Enough: Sparse Autoencoders for Text-to-Image Diffusion Models.”</span> <a href="https://arxiv.org/abs/2410.22366">https://arxiv.org/abs/2410.22366</a>.
+Surkov, Viacheslav, Chris Wendler, Antonio Mari, et al. 2025. <em>One-Step Is Enough: Sparse Autoencoders for Text-to-Image Diffusion Models</em>. <a href="https://arxiv.org/abs/2410.22366">https://arxiv.org/abs/2410.22366</a>.
 </div>
 <div id="ref-templeton2024scaling" class="csl-entry" role="listitem">
-Templeton, Adly, Tom Conerly, Jonathan Marcus, Jack Lindsey, Trenton Bricken, Brian Chen, Adam Pearce, et al. 2024. <span>“Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet.”</span> <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html</a>.
+Templeton, Adly, Tom Conerly, Jonathan Marcus, et al. 2024. <span>“Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet.”</span> <em>Transformer Circuits Thread</em>. <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html</a>.
 </div>
 <div id="ref-thasarathan2025universalsparseautoencodersinterpretable" class="csl-entry" role="listitem">
-Thasarathan, Harrish, Julian Forsyth, Thomas Fel, Matthew Kowal, and Konstantinos Derpanis. 2025. <span>“Universal Sparse Autoencoders: Interpretable Cross-Model Concept Alignment.”</span> <a href="https://arxiv.org/abs/2502.03714">https://arxiv.org/abs/2502.03714</a>.
+Thasarathan, Harrish, Julian Forsyth, Thomas Fel, Matthew Kowal, and Konstantinos Derpanis. 2025. <em>Universal Sparse Autoencoders: Interpretable Cross-Model Concept Alignment</em>. <a href="https://arxiv.org/abs/2502.03714">https://arxiv.org/abs/2502.03714</a>.
 </div>
 <div id="ref-tinaz2025emergenceevolutioninterpretableconcepts" class="csl-entry" role="listitem">
-Tinaz, Berk, Zalan Fabian, and Mahdi Soltanolkotabi. 2025. <span>“Emergence and Evolution of Interpretable Concepts in Diffusion Models.”</span> <a href="https://arxiv.org/abs/2504.15473">https://arxiv.org/abs/2504.15473</a>.
+Tinaz, Berk, Zalan Fabian, and Mahdi Soltanolkotabi. 2025. <em>Emergence and Evolution of Interpretable Concepts in Diffusion Models</em>. <a href="https://arxiv.org/abs/2504.15473">https://arxiv.org/abs/2504.15473</a>.
 </div>
 </div></section></div></main> <!-- /main -->
 <script>
-
 /* ============================================================
-
    Dark / light mode icon for Quarto's color-scheme toggle.
-
    Quarto ships the toggle with an empty <i class="bi">; this adds
-
    a Bootstrap-Icons glyph and swaps it whenever the scheme changes:
-
        light mode  ->  bi-moon-stars   (click to go dark)
-
        dark  mode  ->  bi-sun          (click to go light)
-
    Quarto marks the toggle with the class `alternate` while dark.
-
    ============================================================ */
-
 (function () {
-
   function apply() {
-
     document.querySelectorAll(".quarto-color-scheme-toggle").forEach(function (toggle) {
-
       var icon = toggle.querySelector(".bi");
-
       if (!icon) return;
-
       var dark = toggle.classList.contains("alternate");
-
       icon.classList.remove("bi-sun", "bi-moon-stars");
-
       icon.classList.add(dark ? "bi-sun" : "bi-moon-stars");
-
     });
-
   }
 
-
-
   document.addEventListener("DOMContentLoaded", function () {
-
     apply();
-
     document.querySelectorAll(".quarto-color-scheme-toggle").forEach(function (toggle) {
-
       new MutationObserver(apply).observe(toggle, {
-
         attributes: true,
-
         attributeFilter: ["class"]
-
       });
-
     });
-
   });
-
 })();
-
 </script>
-
 <script>
-
 /* ============================================================
-
    Lightbox — full-screen image viewer with prev/next navigation.
-
    Targets content images (photography albums + blog figures/plots)
-
    inside the main document, excluding the portrait, navbar logo,
-
    listing thumbnails, and images that are already links.
-
    Wired site-wide via include-after-body in _quarto.yml.
-
    ============================================================ */
-
 (function () {
-
   document.addEventListener("DOMContentLoaded", function () {
-
     function eligible(img) {
-
       if (!img.closest("#quarto-document-content")) return false;
-
       if (img.closest(".jhs-hero")) return false;
-
       if (img.closest(".navbar")) return false;
-
       if (img.closest(".quarto-listing")) return false;
-
       if (img.closest("a")) return false;
-
       return true;
-
     }
-
-
 
     var items = Array.prototype.filter.call(
-
       document.querySelectorAll("#quarto-document-content img"), eligible
-
     );
-
     if (!items.length) return;
 
-
-
     var current = 0;
-
     var lastFocus = null;
 
-
-
     // ---- Build the overlay once ----
-
     var lb = document.createElement("div");
-
     lb.className = "jhs-lb";
-
     lb.setAttribute("role", "dialog");
-
     lb.setAttribute("aria-modal", "true");
-
     lb.setAttribute("aria-label", "Image viewer");
-
     lb.hidden = true;
-
     lb.innerHTML =
-
       '<button class="jhs-lb-close" aria-label="Close (Esc)"><i class="bi bi-x-lg"></i></button>' +
-
       '<button class="jhs-lb-prev" aria-label="Previous image"><i class="bi bi-chevron-left"></i></button>' +
-
       '<figure class="jhs-lb-figure"><img class="jhs-lb-img" alt=""><figcaption class="jhs-lb-caption"></figcaption></figure>' +
-
       '<button class="jhs-lb-next" aria-label="Next image"><i class="bi bi-chevron-right"></i></button>' +
-
       '<div class="jhs-lb-counter"></div>';
-
     document.body.appendChild(lb);
 
-
-
     var imgEl = lb.querySelector(".jhs-lb-img");
-
     var capEl = lb.querySelector(".jhs-lb-caption");
-
     var counterEl = lb.querySelector(".jhs-lb-counter");
-
     var prevBtn = lb.querySelector(".jhs-lb-prev");
-
     var nextBtn = lb.querySelector(".jhs-lb-next");
-
     var closeBtn = lb.querySelector(".jhs-lb-close");
-
     var figEl = lb.querySelector(".jhs-lb-figure");
 
-
-
     var single = items.length < 2;
-
     prevBtn.style.display = single ? "none" : "";
-
     nextBtn.style.display = single ? "none" : "";
-
     counterEl.style.display = single ? "none" : "";
 
-
-
     function show(i) {
-
       current = (i + items.length) % items.length;
-
       var img = items[current];
-
       imgEl.src = img.currentSrc || img.src;
-
       var alt = img.getAttribute("alt") || "";
-
       imgEl.alt = alt;
-
       capEl.textContent = alt;
-
       capEl.style.display = alt ? "" : "none";
-
       counterEl.textContent = (current + 1) + " / " + items.length;
-
     }
-
     function open(i) {
-
       lastFocus = document.activeElement;
-
       show(i);
-
       lb.hidden = false;
-
       document.body.classList.add("jhs-lb-open");
-
       closeBtn.focus();
-
     }
-
     function close() {
-
       lb.hidden = true;
-
       document.body.classList.remove("jhs-lb-open");
-
       imgEl.removeAttribute("src");
-
       if (lastFocus && lastFocus.focus) lastFocus.focus();
-
     }
-
     function next() { show(current + 1); }
-
     function prev() { show(current - 1); }
 
-
-
     // ---- Make eligible images clickable ----
-
     items.forEach(function (img, i) {
-
       img.classList.add("jhs-lb-eligible");
-
       img.addEventListener("click", function () { open(i); });
-
     });
-
-
 
     // ---- Controls ----
-
     closeBtn.addEventListener("click", close);
-
     nextBtn.addEventListener("click", function (e) { e.stopPropagation(); next(); });
-
     prevBtn.addEventListener("click", function (e) { e.stopPropagation(); prev(); });
-
     lb.addEventListener("click", function (e) {
-
       if (e.target === lb || e.target === figEl) close();
-
     });
-
     document.addEventListener("keydown", function (e) {
-
       if (lb.hidden) return;
-
       if (e.key === "Escape") close();
-
       else if (e.key === "ArrowRight") next();
-
       else if (e.key === "ArrowLeft") prev();
-
     });
-
   });
-
 })();
-
 </script>
+<script>
+/* Keep display formulas inside their column: shrink wide ones down to MIN_SCALE,
+   and let anything still too wide scroll on its own (see "Formulas" in custom.css). */
+(function () {
+  const MIN_SCALE = 0.62;
+  const widths = new WeakMap();
 
+  function fit(el) {
+    if (!el.dataset.fontSize) el.dataset.fontSize = parseFloat(el.style.fontSize) || 100;
+    const base = parseFloat(el.dataset.fontSize);
+    el.style.fontSize = base + "%";
+    const available = el.clientWidth;
+    if (!available) return;
+    let scale = 1;
+    // fonts do not scale perfectly linearly, so correct once more if needed
+    for (let i = 0; i < 3 && el.scrollWidth > available + 1 && scale > MIN_SCALE; i++) {
+      scale = Math.max(MIN_SCALE, scale * (available / el.scrollWidth) * 0.99);
+      el.style.fontSize = base * scale + "%";
+    }
+  }
+
+  // formulas inside a sentence cannot wrap, so the few that exceed the column scroll as well
+  function fitInline() {
+    document.querySelectorAll("main p mjx-container:not([display]), main li mjx-container:not([display])").forEach((el) => {
+      el.classList.remove("jhs-wide-inline");
+      const block = el.closest("p, li");
+      if (block.clientWidth && el.offsetWidth > block.clientWidth) el.classList.add("jhs-wide-inline");
+    });
+  }
+
+  function start() {
+    fitInline();
+    window.addEventListener("resize", fitInline);
+    document.addEventListener("shown.bs.collapse", fitInline);
+
+    // also fires when a collapsed box opens or the phone is rotated
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (widths.get(target) === target.clientWidth) continue;
+        widths.set(target, target.clientWidth);
+        fit(target);
+      }
+    });
+    document.querySelectorAll('mjx-container[display="true"]').forEach((el) => observer.observe(el));
+  }
+
+  window.addEventListener("load", () => {
+    if (window.MathJax && MathJax.startup) MathJax.startup.promise.then(start);
+  });
+})();
+</script>
 <script id="quarto-html-after-body" type="application/javascript">
-window.document.addEventListener("DOMContentLoaded", function (event) {
-  const toggleBodyColorMode = (bsSheetEl) => {
-    const mode = bsSheetEl.getAttribute("data-mode");
-    const bodyEl = window.document.querySelector("body");
-    if (mode === "dark") {
-      bodyEl.classList.add("quarto-dark");
-      bodyEl.classList.remove("quarto-light");
-    } else {
-      bodyEl.classList.add("quarto-light");
-      bodyEl.classList.remove("quarto-dark");
-    }
-  }
-  const toggleBodyColorPrimary = () => {
-    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
-    if (bsSheetEl) {
-      toggleBodyColorMode(bsSheetEl);
-    }
-  }
-  toggleBodyColorPrimary();  
-  const disableStylesheet = (stylesheets) => {
-    for (let i=0; i < stylesheets.length; i++) {
-      const stylesheet = stylesheets[i];
-      stylesheet.rel = 'prefetch';
-    }
-  }
-  const enableStylesheet = (stylesheets) => {
-    for (let i=0; i < stylesheets.length; i++) {
-      const stylesheet = stylesheets[i];
-      stylesheet.rel = 'stylesheet';
-    }
-  }
-  const manageTransitions = (selector, allowTransitions) => {
-    const els = window.document.querySelectorAll(selector);
-    for (let i=0; i < els.length; i++) {
-      const el = els[i];
-      if (allowTransitions) {
-        el.classList.remove('notransition');
-      } else {
-        el.classList.add('notransition');
-      }
-    }
-  }
-  const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
-    const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
-    const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
-    let newTheme = '';
-    if(darkModeDefault) {
-      newTheme = isAlternate ? baseTheme : alternateTheme;
-    } else {
-      newTheme = isAlternate ? alternateTheme : baseTheme;
-    }
-    const changeGiscusTheme = () => {
-      // From: https://github.com/giscus/giscus/issues/336
-      const sendMessage = (message) => {
-        const iframe = document.querySelector('iframe.giscus-frame');
-        if (!iframe) return;
-        iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
-      }
-      sendMessage({
-        setConfig: {
-          theme: newTheme
-        }
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
       });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
     }
-    const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
-    if (isGiscussLoaded) {
-      changeGiscusTheme();
-    }
-  }
-  const toggleColorMode = (alternate) => {
-    // Switch the stylesheets
-    const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
-    manageTransitions('#quarto-margin-sidebar .nav-link', false);
-    if (alternate) {
-      enableStylesheet(alternateStylesheets);
-      for (const sheetNode of alternateStylesheets) {
-        if (sheetNode.id === "quarto-bootstrap") {
-          toggleBodyColorMode(sheetNode);
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
         }
       }
-    } else {
-      disableStylesheet(alternateStylesheets);
-      toggleBodyColorPrimary();
-    }
-    manageTransitions('#quarto-margin-sidebar .nav-link', true);
-    // Switch the toggles
-    const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
-    for (let i=0; i < toggles.length; i++) {
-      const toggle = toggles[i];
-      if (toggle) {
-        if (alternate) {
-          toggle.classList.add("alternate");     
-        } else {
-          toggle.classList.remove("alternate");
-        }
-      }
-    }
-    // Hack to workaround the fact that safari doesn't
-    // properly recolor the scrollbar when toggling (#1455)
-    if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
-      manageTransitions("body", false);
-      window.scrollTo(0, 1);
-      setTimeout(() => {
-        window.scrollTo(0, 0);
-        manageTransitions("body", true);
-      }, 40);  
-    }
-  }
-  const isFileUrl = () => { 
-    return window.location.protocol === 'file:';
-  }
-  const hasAlternateSentinel = () => {  
-    let styleSentinel = getColorSchemeSentinel();
-    if (styleSentinel !== null) {
-      return styleSentinel === "alternate";
-    } else {
       return false;
     }
-  }
-  const setStyleSentinel = (alternate) => {
-    const value = alternate ? "alternate" : "default";
-    if (!isFileUrl()) {
-      window.localStorage.setItem("quarto-color-scheme", value);
-    } else {
-      localAlternateSentinel = value;
-    }
-  }
-  const getColorSchemeSentinel = () => {
-    if (!isFileUrl()) {
-      const storageValue = window.localStorage.getItem("quarto-color-scheme");
-      return storageValue != null ? storageValue : localAlternateSentinel;
-    } else {
-      return localAlternateSentinel;
-    }
-  }
-  const darkModeDefault = false;
-  let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
-  // Dark / light mode switch
-  window.quartoToggleColorScheme = () => {
-    // Read the current dark / light value 
-    let toAlternate = !hasAlternateSentinel();
-    toggleColorMode(toAlternate);
-    setStyleSentinel(toAlternate);
-    toggleGiscusIfUsed(toAlternate, darkModeDefault);
-  };
-  // Ensure there is a toggle, if there isn't float one in the top right
-  if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
-    const a = window.document.createElement('a');
-    a.classList.add('top-right');
-    a.classList.add('quarto-color-scheme-toggle');
-    a.href = "";
-    a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
-    const i = window.document.createElement("i");
-    i.classList.add('bi');
-    a.appendChild(i);
-    window.document.body.appendChild(a);
-  }
-  // Switch to dark mode if need be
-  if (hasAlternateSentinel()) {
-    toggleColorMode(true);
-  } else {
-    toggleColorMode(false);
-  }
-  const icon = "";
-  const anchorJS = new window.AnchorJS();
-  anchorJS.options = {
-    placement: 'right',
-    icon: icon
-  };
-  anchorJS.add('.anchored');
-  const isCodeAnnotation = (el) => {
-    for (const clz of el.classList) {
-      if (clz.startsWith('code-annotation-')) {                     
-        return true;
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
       }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
     }
-    return false;
-  }
-  const onCopySuccess = function(e) {
-    // button target
-    const button = e.trigger;
-    // don't keep focus
-    button.blur();
-    // flash "checked"
-    button.classList.add('code-copy-button-checked');
-    var currentTitle = button.getAttribute("title");
-    button.setAttribute("title", "Copied!");
-    let tooltip;
-    if (window.bootstrap) {
-      button.setAttribute("data-bs-toggle", "tooltip");
-      button.setAttribute("data-bs-placement", "left");
-      button.setAttribute("data-bs-title", "Copied!");
-      tooltip = new bootstrap.Tooltip(button, 
-        { trigger: "manual", 
-          customClass: "code-copy-button-tooltip",
-          offset: [0, -8]});
-      tooltip.show();    
-    }
-    setTimeout(function() {
-      if (tooltip) {
-        tooltip.hide();
-        button.removeAttribute("data-bs-title");
-        button.removeAttribute("data-bs-toggle");
-        button.removeAttribute("data-bs-placement");
-      }
-      button.setAttribute("title", currentTitle);
-      button.classList.remove('code-copy-button-checked');
-    }, 1000);
-    // clear code selection
-    e.clearSelection();
-  }
-  const getTextToCopy = function(trigger) {
-      const codeEl = trigger.previousElementSibling.cloneNode(true);
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
       for (const childEl of codeEl.children) {
         if (isCodeAnnotation(childEl)) {
           childEl.remove();
         }
       }
       return codeEl.innerText;
-  }
-  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
-    text: getTextToCopy
-  });
-  clipboard.on('success', onCopySuccess);
-  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
-    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
-      text: getTextToCopy,
-      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
     });
-    clipboardModal.on('success', onCopySuccess);
-  }
-    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-    var mailtoRegex = new RegExp(/^mailto:/);
-      var filterRegex = new RegExp("https:\/\/jhschlegel\.github\.io");
-    var isInternal = (href) => {
-        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
     }
-    // Inspect non-navigation links and adorn them if external
- 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-    for (var i=0; i<links.length; i++) {
-      const link = links[i];
-      if (!isInternal(link.href)) {
-        // undo the damage that might have been done by quarto-nav.js in the case of
-        // links that we want to consider external
-        if (link.dataset.originalHref !== undefined) {
-          link.href = link.dataset.originalHref;
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/jhschlegel\.github\.io");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
         }
-          // target, if specified
-          link.setAttribute("target", "_blank");
-          if (link.getAttribute("rel") === null) {
-            link.setAttribute("rel", "noopener");
-          }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
       }
-    }
-  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-    const config = {
-      allowHTML: true,
-      maxWidth: 500,
-      delay: 100,
-      arrow: false,
-      appendTo: function(el) {
-          return el.parentElement;
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
       },
-      interactive: true,
-      interactiveBorder: 10,
-      theme: 'quarto',
-      placement: 'bottom-start',
     };
-    if (contentFn) {
-      config.content = contentFn;
-    }
-    if (onTriggerFn) {
-      config.onTrigger = onTriggerFn;
-    }
-    if (onUntriggerFn) {
-      config.onUntrigger = onUntriggerFn;
-    }
-    window.tippy(el, config); 
-  }
-  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-  for (var i=0; i<noterefs.length; i++) {
-    const ref = noterefs[i];
-    tippyHover(ref, function() {
-      // use id or data attribute instead here
-      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-      try { href = new URL(href).hash; } catch {}
-      const id = href.replace(/^#\/?/, "");
-      const note = window.document.getElementById(id);
-      if (note) {
-        return note.innerHTML;
-      } else {
-        return "";
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
       }
-    });
-  }
-  const xrefs = window.document.querySelectorAll('a.quarto-xref');
-  const processXRef = (id, note) => {
-    // Strip column container classes
-    const stripColumnClz = (el) => {
-      el.classList.remove("page-full", "page-columns");
-      if (el.children) {
-        for (const child of el.children) {
-          stripColumnClz(child);
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
         }
-      }
+      });
     }
-    stripColumnClz(note)
-    if (id === null || id.startsWith('sec-')) {
-      // Special case sections, only their first couple elements
-      const container = document.createElement("div");
-      if (note.children && note.children.length > 2) {
-        container.appendChild(note.children[0].cloneNode(true));
-        for (let i = 1; i < note.children.length; i++) {
-          const child = note.children[i];
-          if (child.tagName === "P" && child.innerText === "") {
-            continue;
-          } else {
-            container.appendChild(child.cloneNode(true));
-            break;
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
           }
         }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(container);
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
         }
-        return container.innerHTML
       } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
         if (window.Quarto?.typesetMath) {
           window.Quarto.typesetMath(note);
         }
-        return note.innerHTML;
-      }
-    } else {
-      // Remove any anchor links if they are present
-      const anchorLink = note.querySelector('a.anchorjs-link');
-      if (anchorLink) {
-        anchorLink.remove();
-      }
-      if (window.Quarto?.typesetMath) {
-        window.Quarto.typesetMath(note);
-      }
-      if (note.classList.contains("callout")) {
-        return note.outerHTML;
-      } else {
-        return note.innerHTML;
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
       }
     }
-  }
-  for (var i=0; i<xrefs.length; i++) {
-    const xref = xrefs[i];
-    tippyHover(xref, undefined, function(instance) {
-      instance.disable();
-      let url = xref.getAttribute('href');
-      let hash = undefined; 
-      if (url.startsWith('#')) {
-        hash = url;
-      } else {
-        try { hash = new URL(url).hash; } catch {}
-      }
-      if (hash) {
-        const id = hash.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note !== null) {
-          try {
-            const html = processXRef(id, note.cloneNode(true));
-            instance.setContent(html);
-          } finally {
-            instance.enable();
-            instance.show();
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
           }
         } else {
-          // See if we can fetch this
-          fetch(url.split('#')[0])
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
           .then(res => res.text())
           .then(html => {
             const parser = new DOMParser();
             const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.getElementById(id);
+            const note = htmlDoc.querySelector('main.content');
             if (note !== null) {
-              const html = processXRef(id, note);
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
               instance.setContent(html);
             } 
           }).finally(() => {
@@ -1517,65 +1599,55 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
             instance.show();
           });
         }
-      } else {
-        // See if we can fetch a full url (with no hash to target)
-        // This is a special case and we should probably do some content thinning / targeting
-        fetch(url)
-        .then(res => res.text())
-        .then(html => {
-          const parser = new DOMParser();
-          const htmlDoc = parser.parseFromString(html, "text/html");
-          const note = htmlDoc.querySelector('main.content');
-          if (note !== null) {
-            // This should only happen for chapter cross references
-            // (since there is no id in the URL)
-            // remove the first header
-            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-              note.children[0].remove();
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
             }
-            const html = processXRef(null, note);
-            instance.setContent(html);
-          } 
-        }).finally(() => {
-          instance.enable();
-          instance.show();
-        });
-      }
-    }, function(instance) {
-    });
-  }
-      let selectedAnnoteEl;
-      const selectorForAnnotation = ( cell, annotation) => {
-        let cellAttr = 'data-code-cell="' + cell + '"';
-        let lineAttr = 'data-code-annotation="' +  annotation + '"';
-        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-        return selector;
-      }
-      const selectCodeLines = (annoteEl) => {
-        const doc = window.document;
-        const targetCell = annoteEl.getAttribute("data-target-cell");
-        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-        const lineIds = lines.map((line) => {
-          return targetCell + "-" + line;
-        })
-        let top = null;
-        let height = null;
-        let parent = null;
-        if (lineIds.length > 0) {
-            //compute the position of the single el (top and bottom and make a div)
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
             const el = window.document.getElementById(lineIds[0]);
-            top = el.offsetTop;
-            height = el.offsetHeight;
-            parent = el.parentElement.parentElement;
-          if (lineIds.length > 1) {
             const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-            height = bottom - top;
-          }
-          if (top !== null && height !== null && parent !== null) {
-            // cook up a div (if necessary) and position it 
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
             let div = window.document.getElementById("code-annotation-line-highlight");
             if (div === null) {
               div = window.document.createElement("div");
@@ -1583,9 +1655,7 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
               div.style.position = 'absolute';
               parent.appendChild(div);
             }
-            div.style.top = top - 2 + "px";
-            div.style.height = height + 4 + "px";
-            div.style.left = 0;
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
             let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
             if (gutterDiv === null) {
               gutterDiv = window.document.createElement("div");
@@ -1595,107 +1665,108 @@ window.document.addEventListener("DOMContentLoaded", function (event) {
               const gutter = codeCell.querySelector('.code-annotation-gutter');
               gutter.appendChild(gutterDiv);
             }
-            gutterDiv.style.top = top - 2 + "px";
-            gutterDiv.style.height = height + 4 + "px";
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
           }
-          selectedAnnoteEl = annoteEl;
-        }
-      };
-      const unselectCodeLines = () => {
-        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-        elementsIds.forEach((elId) => {
-          const div = window.document.getElementById(elId);
-          if (div) {
-            div.remove();
-          }
-        });
-        selectedAnnoteEl = undefined;
-      };
-        // Handle positioning of the toggle
-    window.addEventListener(
-      "resize",
-      throttle(() => {
-        elRect = undefined;
-        if (selectedAnnoteEl) {
-          selectCodeLines(selectedAnnoteEl);
-        }
-      }, 10)
-    );
-    function throttle(fn, ms) {
-    let throttle = false;
-    let timer;
-      return (...args) => {
-        if(!throttle) { // first call gets through
-            fn.apply(this, args);
-            throttle = true;
-        } else { // all the others get throttled
-            if(timer) clearTimeout(timer); // cancel #2
-            timer = setTimeout(() => {
-              fn.apply(this, args);
-              timer = throttle = false;
-            }, ms);
-        }
-      };
-    }
-      // Attach click handler to the DT
-      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-      for (const annoteDlNode of annoteDls) {
-        annoteDlNode.addEventListener('click', (event) => {
-          const clickedEl = event.target;
-          if (clickedEl !== selectedAnnoteEl) {
-            unselectCodeLines();
-            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-            if (activeEl) {
-              activeEl.classList.remove('code-annotation-active');
-            }
-            selectCodeLines(clickedEl);
-            clickedEl.classList.add('code-annotation-active');
-          } else {
-            // Unselect the line
-            unselectCodeLines();
-            clickedEl.classList.remove('code-annotation-active');
-          }
-        });
-      }
-  const findCites = (el) => {
-    const parentEl = el.parentElement;
-    if (parentEl) {
-      const cites = parentEl.dataset.cites;
-      if (cites) {
-        return {
-          el,
-          cites: cites.split(' ')
         };
-      } else {
-        return findCites(el.parentElement)
-      }
-    } else {
-      return undefined;
-    }
-  };
-  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-  for (var i=0; i<bibliorefs.length; i++) {
-    const ref = bibliorefs[i];
-    const citeInfo = findCites(ref);
-    if (citeInfo) {
-      tippyHover(citeInfo.el, function() {
-        var popup = window.document.createElement('div');
-        citeInfo.cites.forEach(function(cite) {
-          var citeDiv = window.document.createElement('div');
-          citeDiv.classList.add('hanging-indent');
-          citeDiv.classList.add('csl-entry');
-          var biblioDiv = window.document.getElementById('ref-' + cite);
-          if (biblioDiv) {
-            citeDiv.innerHTML = biblioDiv.innerHTML;
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
           }
-          popup.appendChild(citeDiv);
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
         });
-        return popup.innerHTML;
-      });
+      }
     }
-  }
-});
-</script>
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
