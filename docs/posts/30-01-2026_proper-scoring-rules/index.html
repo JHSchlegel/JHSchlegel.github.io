@@ -474,8 +474,8 @@ window.Quarto = {
 
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
-<p><img src="forecast_and_outcomes.webp" class="img-fluid figure-img" alt="Shaded forecast band over time with observed values as dots, some of them in red above the band, and the distribution of the observations on the right"></p>
-<figcaption>A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval. The curve on the right is the distribution of the observations.</figcaption>
+<p><img src="forecast_and_outcomes.webp" class="img-fluid figure-img" alt="Shaded forecast band over time with observed values as dots, some of them in red above the band"></p>
+<figcaption>A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval.</figcaption>
 </figure>
 </div>
 <section id="introduction" class="level2" data-number="1">
@@ -849,7 +849,7 @@ Table&nbsp;1: Average scores over 372 monthly forecasts. Lower is better in ever
 \end{aligned}
 \tag{3}\]</span></span></p>
 <p>The two terms of the CRPS turn into two forces. The first pulls every sample towards the observation, and the second pushes the samples apart. In code, this takes a few lines:</p>
-<div id="025bb689" class="cell" data-execution_count="5">
+<div id="5dd50e51" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> crps_gradient(x, y, spread<span class="op">=</span><span class="va">True</span>):</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Gradient of the ensemble CRPS, averaged over y."""</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">len</span>(x)</span>
@@ -1059,7 +1059,7 @@ $$
 
 We now implement the DM test and demonstrate it on simulated forecasts.
 
-::: {#22e91d2b .cell execution_count=8}
+::: {#3bf5437e .cell execution_count=8}
 ``` {.python .cell-code}
 def diebold_mariano(scores_A, scores_B, h=1, harvey_correction=True):
     """

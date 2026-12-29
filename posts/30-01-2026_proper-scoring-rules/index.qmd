@@ -23,7 +23,7 @@ jupyter: python3
 bibliography: references.bib
 ---
 
-![A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval. The curve on the right is the distribution of the observations.](forecast_and_outcomes.webp){fig-alt="Shaded forecast band over time with observed values as dots, some of them in red above the band, and the distribution of the observations on the right"}
+![A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval.](forecast_and_outcomes.webp){fig-alt="Shaded forecast band over time with observed values as dots, some of them in red above the band"}
 
 ```{python}
 #| echo: false

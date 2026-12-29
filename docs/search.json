@@ -641,6 +641,6 @@
     "href": "posts/30-01-2026_proper-scoring-rules/index.html",
     "title": "A Primer on Proper Scoring Rules",
     "section": "",
-    "text": "A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval. The curve on the right is the distribution of the observations."
+    "text": "A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval."
   }
 ]
