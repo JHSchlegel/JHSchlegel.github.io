@@ -1,216 +1,1222 @@
 ---
-draft: true
 title: "An Introduction to Stochastic Differential Equations"
 categories:
   - Quantitative Finance
-image: "thumbnail.webp"
-description: "An intuitive tour of Brownian motion, Ito calculus, and how stochastic differential equations model systems that evolve randomly over time."
-abstract: "This post provides an intuitive introduction to Stochastic Differential Equations (SDEs), the mathematical tool for modeling systems that evolve randomly over time. We'll cover the basics of Brownian motion, Itô calculus, and how SDEs are used in finance."
+image: "thumbnail-brownian.webp"
+description: "From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time."
+abstract: "Stochastic differential equations (SDEs) describe systems driven by both a trend and random noise. This post introduces them step by step, with pictures for the intuition and formal statements and proofs for reference."
 author: "Jan Schlegel"
 date: "2025-04-03"
 format:
   html:
-    code-fold: true
     toc: true
     toc-depth: 3
 number-sections: true
-fig-width: 10
-fig-height: 6
+execute:
+  echo: false
 fig-dpi: 150
 fig-format: png
 jupyter: python3
+bibliography: references.bib
 ---
 
-![Stochastic differential equations provide the mathematical framework for modeling continuous-time random processes, with applications spanning from option pricing to generative AI models](img/sde_thumbnail.png)
-
 ```{python}
-#| echo: false
 #| output: false
 
-import sys
-import os
-sys.path.append('/home/janhsc/Documents/projects/JHSchlegel.github.io/.venv/lib/python3.10/site-packages')
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
+from matplotlib.collections import LineCollection
 from scipy import stats
-import warnings
-warnings.filterwarnings('ignore')
 
-plt.style.use('seaborn-v0_8-whitegrid')
-sns.set_palette("husl")
-plt.rcParams['figure.dpi'] = 150
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
+
+plt.rcParams.update({
+    "figure.dpi": 150,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.edgecolor": INK,
+    "axes.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
+})
 ```
 
-## What are Stochastic Differential Equations?
+## Brownian Motion
 
-Many things in the world don't evolve in a perfectly predictable way. Think about the price of a stock, the temperature of a room, or the position of a pollen grain in water. These systems have a general trend, but also a lot of random wobbles.
+Brownian motion is the standard model for noise that builds up over time. At every moment it moves up or down at random, with no preferred direction and no memory of how it got to where it is. The name goes back to the botanist Robert Brown, who in 1827 looked at pollen in water under a microscope and saw tiny particles jittering about without any visible cause.
 
-Stochastic Differential Equations (SDEs) are the mathematical language we use to describe such systems. They are like ordinary differential equations (ODEs), but with an added term for randomness.
+The theory in this post is standard. @oksendal2003 is a good book to read alongside it, and @karatzas1998 covers the same material with full rigour.
 
-A typical SDE looks like this:
+::: callout-note
+### Definition (Brownian motion)
 
-$$ dX_t = \mu(t, X_t) dt + \sigma(t, X_t) dW_t $$
+A stochastic process $(W_t)_{t \geq 0}$ is a **standard Brownian motion** (or Wiener process) if
 
-Let's break this down:
--   $dX_t$ is the tiny change in our variable $X$ over a tiny time interval.
--   $\mu(t, X_t) dt$ is the **drift** term. This is the deterministic part, like the expected growth rate of a stock. It's the "trend" the system follows.
--   $\sigma(t, X_t) dW_t$ is the **diffusion** term. This is the random part that makes the process wobble. $\sigma(t, X_t)$ is the volatility, and $dW_t$ represents a small chunk of a random process called Brownian motion.
+1.  $W_0 = 0$,
+2.  increments over non-overlapping time intervals are independent,
+3.  increments are normally distributed, $W_t - W_s \sim \mathcal{N}(0, t - s)$ for all $0 \leq s < t$,
+4.  $t \mapsto W_t$ is continuous.
+:::
 
-## The Random Part: Brownian Motion
-
-The heart of an SDE is the random process that drives it, which is almost always **Brownian motion** (or a Wiener process, $W_t$). Brownian motion is a mathematical model for random movement. It was originally used to describe the motion of pollen grains in water, but it's now used to model randomness in all sorts of fields.
-
-Here are the key properties of Brownian motion:
-1.  It starts at zero: $W_0 = 0$.
-2.  The changes over any two non-overlapping time intervals are independent.
-3.  The change $W_t - W_s$ over a time interval of length $t-s$ is normally distributed with mean 0 and variance $t-s$.
-4.  Its path is continuous everywhere, but differentiable nowhere. This is a weird but crucial property!
-
-The plot below shows a few simulated paths of Brownian motion. Notice how they are continuous, but also very jagged.
+A single path tells us little, but many paths together show the third property at work. The mean stays at zero while the spread grows like $\sqrt{t}$, so four times as much time only doubles the typical distance from the origin.
 
 ```{python}
-#| label: fig-brownian-motion
-#| fig-cap: "Sample paths of Brownian motion."
-#| fig-width: 8
-#| fig-height: 6
+#| label: fig-fan
+#| fig-cap: "400 Brownian paths, three of them highlighted. The dashed curves mark one and two standard deviations, $\\pm\\sqrt{t}$ and $\\pm 2\\sqrt{t}$. The histogram on the right shows where the paths end up at $t=1$, together with the $\\mathcal{N}(0,1)$ density."
 
-def simulate_brownian_motion(T, N, n_paths=5):
-    """Efficiently simulate Brownian motion paths."""
-    dt = T / N
-    sqrt_dt = np.sqrt(dt)
-    
-    paths = np.zeros((n_paths, N + 1))
-    
-    for i in range(n_paths):
-        for j in range(1, N + 1):
-            paths[i, j] = paths[i, j-1] + sqrt_dt * np.random.randn()
-    
-    return paths
+rng = np.random.default_rng(7)
+n_paths, n_steps = 400, 1000
+t = np.linspace(0, 1, n_steps + 1)
+dW = rng.normal(0, np.sqrt(1 / n_steps), (n_paths, n_steps))
+W = np.hstack([np.zeros((n_paths, 1)), dW.cumsum(axis=1)])
 
-# Simulation parameters
-T = 1.0
-N = 500
-n_paths = 5
-t = np.linspace(0, T, N + 1)
+fig, (ax, ax_h) = plt.subplots(
+    1, 2, figsize=(9, 4.4), sharey=True,
+    gridspec_kw={"width_ratios": [5, 1], "wspace": 0.03},
+)
+ax.plot(t, W.T, color=BLUE, lw=0.4, alpha=0.13)
+for path, color in zip(W[:3], [RED, TEAL, AMBER]):
+    ax.plot(t, path, color=color, lw=1.2)
+for k in (1, 2):
+    for sign in (-1, 1):
+        ax.plot(t, sign * k * np.sqrt(t), color=INK, lw=1, ls="--")
+ax.set(xlabel="$t$", ylabel="$W_t$", xlim=(0, 1))
 
-np.random.seed(42)
-paths = simulate_brownian_motion(T, N, n_paths)
-
-plt.figure(figsize=(8, 6))
-for i in range(n_paths):
-    plt.plot(t, paths[i].T, alpha=0.8, linewidth=1.5)
-
-plt.title('Sample Paths of Brownian Motion')
-plt.xlabel('Time t')
-plt.ylabel('W(t)')
-plt.grid(True, alpha=0.3)
+grid = np.linspace(-3.5, 3.5, 300)
+ax_h.hist(W[:, -1], bins=28, density=True, orientation="horizontal", color=BLUE, alpha=0.3)
+ax_h.plot(stats.norm.pdf(grid), grid, color=INK, lw=1.2)
+ax_h.set_xticks([])
+ax_h.spines["bottom"].set_visible(False)
+ax_h.tick_params(left=False)
 plt.show()
 ```
 
-## The New Rules of Calculus: Itô Calculus
+The definition carries over to several dimensions component by component.
 
-Because Brownian motion is not differentiable, we can't use the normal rules of calculus. We need a new set of rules called **Itô calculus**.
+::: callout-note
+### Definition ($d$-dimensional Brownian motion)
 
-The most important result in Itô calculus is **Itô's Lemma**, which is like the chain rule for SDEs. If we have a function $f(t, X_t)$ where $X_t$ follows an SDE, Itô's Lemma tells us how to find the differential $df(t, X_t)$.
+A process $\mathbf{W}_t = (W_t^1, \ldots, W_t^d)^\top$ with values in $\mathbb{R}^d$ is a **standard $d$-dimensional Brownian motion** if its components $W^1, \ldots, W^d$ are independent standard Brownian motions. In particular,
 
-The key difference from normal calculus is that because of the randomness of $X_t$, we have to add an extra term related to the second derivative of $f$. In essence, Itô's Lemma is a Taylor expansion that doesn't throw away the second-order term involving the stochastic part. This is because the variance of Brownian motion grows with time, so its small-scale wobbles don't just disappear.
+$$
+\mathbf{W}_t - \mathbf{W}_s \sim \mathcal{N}\bigl(\mathbf{0}, (t - s) I_d\bigr) \quad \text{for all } 0 \leq s < t.
+$$
+:::
 
-## SDEs in Finance: Modeling Asset Prices
+In applications the components are often correlated. Given a correlation matrix $R$ with Cholesky factorisation $R = LL^\top$, the process $\mathbf{B}_t = L\mathbf{W}_t$ has Brownian components and
 
-SDEs are the bread and butter of quantitative finance. They are used to model the prices of stocks, bonds, currencies, and other financial assets.
+$$
+\operatorname{Cov}(\mathbf{B}_t) = L \, (t I_d) \, L^\top = t R.
+$$
 
-### Geometric Brownian Motion
-
-The most famous SDE in finance is the one used in the Black-Scholes model for option pricing. It's called **Geometric Brownian Motion (GBM)**:
-
-$$ dS_t = \mu S_t dt + \sigma S_t dW_t $$
-
-Here, $S_t$ is the stock price, $\mu$ is the expected return, and $\sigma$ is the volatility. The drift and diffusion terms are proportional to the current price $S_t$. This model has a nice property: the stock price will never be negative.
-
-### Mean Reversion
-
-Not all financial variables wander off to infinity. Interest rates, for example, tend to be pulled back to some long-term average. This is called **mean reversion**.
-
-A popular model for this is the **Ornstein-Uhlenbeck (OU) process**:
-
-$$ dX_t = \kappa(\theta - X_t) dt + \sigma dW_t $$
-
-Here, $\theta$ is the long-term mean, and $\kappa$ is the speed of reversion. If $X_t$ is above $\theta$, the drift term becomes negative, pulling the process down. If it's below $\theta$, the drift becomes positive, pulling it up.
-
-The plot below shows simulated paths for both GBM and a mean-reverting process.
+In two dimensions with correlation $\rho$, this is $B_t^1 = W_t^1$ and $B_t^2 = \rho W_t^1 + \sqrt{1 - \rho^2}\, W_t^2$.
 
 ```{python}
-#| label: fig-sde-examples
-#| fig-cap: "Sample paths for Geometric Brownian Motion and an Ornstein-Uhlenbeck process."
-#| fig-width: 12
-#| fig-height: 6
+#| label: fig-2d
+#| fig-cap: "Planar Brownian motion for three correlations, coloured by time from dark (start) to light (end). All three panels use the same underlying $\\mathbf{W}$, only $L$ changes. The ellipses contain $\\mathbf{B}_1$ with probability 50% and 95%."
 
-def simulate_gbm(S0, mu, sigma, T, N, n_paths=1):
-    """Simulate geometric Brownian motion."""
-    dt = T / N
-    t = np.linspace(0, T, N + 1)
-    dW = np.random.randn(n_paths, N) * np.sqrt(dt)
-    W = np.cumsum(np.c_[np.zeros(n_paths), dW], axis=1)
-    S = S0 * np.exp((mu - 0.5 * sigma**2) * t + sigma * W)
-    return t, S
+rng = np.random.default_rng(21)
+n = 12000
+Z = np.vstack([np.zeros(2), rng.normal(0, np.sqrt(1 / n), (n, 2)).cumsum(axis=0)])
 
-def simulate_ou(X0, theta, kappa, sigma, T, N, n_paths=1):
-    """Simulate Ornstein-Uhlenbeck process."""
-    dt = T / N
-    t = np.linspace(0, T, N + 1)
-    X = np.zeros((n_paths, N + 1))
-    X[:, 0] = X0
-    for i in range(N):
-        dW = np.random.randn(n_paths) * np.sqrt(dt)
-        X[:, i+1] = X[:, i] + kappa * (theta - X[:, i]) * dt + sigma * dW
-    return t, X
-
-# Parameters
-T = 5.0
-N = 1000
-n_paths = 5
-
-# GBM parameters
-S0 = 100
-mu = 0.05
-sigma_gbm = 0.2
-
-# OU parameters
-X0 = 0.03
-theta = 0.04
-kappa = 1.0
-sigma_ou = 0.02
-
-np.random.seed(42)
-t_gbm, S_gbm = simulate_gbm(S0, mu, sigma_gbm, T, N, n_paths)
-t_ou, X_ou = simulate_ou(X0, theta, kappa, sigma_ou, T, N, n_paths)
-
-fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-
-# GBM plot
-for i in range(n_paths):
-    axes[0].plot(t_gbm, S_gbm[i], alpha=0.8)
-axes[0].set_title('Geometric Brownian Motion')
-axes[0].set_xlabel('Time t')
-axes[0].set_ylabel('S(t)')
-axes[0].grid(True, alpha=0.3)
-
-# OU plot
-for i in range(n_paths):
-    axes[1].plot(t_ou, X_ou[i], alpha=0.8)
-axes[1].axhline(y=theta, color='r', linestyle='--', label=f'Mean (θ={theta})')
-axes[1].set_title('Ornstein-Uhlenbeck (Mean Reversion)')
-axes[1].set_xlabel('Time t')
-axes[1].set_ylabel('X(t)')
-axes[1].legend()
-axes[1].grid(True, alpha=0.3)
-
+fig, axes = plt.subplots(1, 3, figsize=(9, 3.4), sharex=True, sharey=True)
+angle = np.linspace(0, 2 * np.pi, 200)
+circle = np.vstack([np.cos(angle), np.sin(angle)])
+for ax, rho in zip(axes, [0, 0.7, -0.95]):
+    L = np.linalg.cholesky([[1, rho], [rho, 1]])
+    B = Z @ L.T
+    segments = np.stack([B[:-1], B[1:]], axis=1)
+    lines = LineCollection(segments, cmap="viridis", lw=0.6)
+    lines.set_array(np.linspace(0, 1, n))
+    ax.add_collection(lines)
+    for p in (0.5, 0.95):
+        ellipse = np.sqrt(stats.chi2.ppf(p, 2)) * L @ circle
+        ax.plot(*ellipse, color=INK, lw=0.8, ls="--")
+    ax.plot(0, 0, "o", color=RED, ms=4, zorder=3)
+    ax.set(title=rf"$\rho = {rho}$", xlabel="$B_t^1$", xlim=(-2.7, 2.7), ylim=(-2.7, 2.7), aspect="equal")
+axes[0].set_ylabel("$B_t^2$")
 plt.tight_layout()
 plt.show()
 ```
 
-## Conclusion
+## Why Ordinary Calculus Fails
 
-Stochastic differential equations are a fundamental tool for anyone working in quantitative finance or other fields that deal with random processes. They provide a powerful way to model systems that evolve over time with some degree of uncertainty. While the underlying mathematics can be deep, the basic ideas of drift, diffusion, and Itô calculus are accessible and provide a strong foundation for understanding these models.
+We would like to write down differential equations driven by noise, something like
+
+$$
+\frac{dX_t}{dt} = \mu(X_t) + \sigma(X_t) \frac{dW_t}{dt}.
+$$
+
+The trouble is the last factor.
+
+### There is no derivative
+
+A function has a derivative at a point if it looks like a straight line once we zoom in far enough. Brownian motion never does. For any $c > 0$, the rescaled process $\tfrac{1}{\sqrt{c}} W_{ct}$ is again a standard Brownian motion, so every magnified piece of a path is statistically just as rough as the whole.
+
+```{python}
+#| label: fig-zoom
+#| fig-cap: "The same two curves at increasing magnification. The shaded band in each panel is the window shown in the next one. The smooth function (top) turns into a straight line, the Brownian path (bottom) stays just as rough."
+
+rng = np.random.default_rng(11)
+n = 2**19
+t_fine = np.linspace(0, 1, n + 1)
+w = np.concatenate([[0], rng.normal(0, np.sqrt(1 / n), n).cumsum()])
+smooth = np.sin(7 * t_fine) + 0.4 * np.cos(19 * t_fine)
+
+center, widths = 0.6, [1, 1 / 20, 1 / 400]
+windows = [(0, 1)] + [(center - h / 2, center + h / 2) for h in widths[1:]]
+
+fig, axes = plt.subplots(2, 3, figsize=(9, 4.6))
+for row, (y, color) in enumerate([(smooth, TEAL), (w, BLUE)]):
+    for col, (lo, hi) in enumerate(windows):
+        ax = axes[row, col]
+        i, j = int(lo * n), int(hi * n)
+        step = max(1, (j - i) // 1300)
+        ax.plot(t_fine[i:j + 1:step], y[i:j + 1:step], color=color, lw=0.9)
+        ax.set_xlim(lo, hi)
+        if col < 2:
+            ax.axvspan(*windows[col + 1], color=AMBER, alpha=0.45, lw=0)
+        if row == 0:
+            ax.set_title(["full path", "20× zoom", "400× zoom"][col])
+        ax.set_xticks([]); ax.set_yticks([])
+axes[0, 0].set_ylabel("smooth function")
+axes[1, 0].set_ylabel("Brownian path")
+plt.tight_layout()
+plt.show()
+```
+
+The same thing shows up in the difference quotient over a small step $h$:
+
+$$
+\frac{W_{t+h} - W_t}{h} \sim \mathcal{N}\!\left(0, \frac{1}{h}\right).
+$$
+
+Its variance explodes as $h \to 0$, so there is no limit to call a derivative. In fact, with probability one a Brownian path is not differentiable at *any* point in time.
+
+The usual way out is to integrate. If we can make sense of $\int \sigma(X_t) \, dW_t$, we never need $dW_t / dt$. For a smooth function $g$, the integral $\int f \, dg$ is a limit of sums $\sum_i f(t_i^*) \, (g(t_{i+1}) - g(t_i))$, and it does not matter which point $t_i^*$ in $[t_i, t_{i+1}]$ we pick. This works because $g$ has finite **total variation**: the absolute increments $\sum_i |g(t_{i+1}) - g(t_i)|$ stay bounded as the grid is refined.
+
+### Too much variation
+
+Brownian paths do not have this property. Split $[0, T]$ into $n$ equal steps and write $\Delta W_i = W_{t_{i+1}} - W_{t_i}$. Each $|\Delta W_i|$ has size of order $\sqrt{T/n}$ and there are $n$ of them, so their sum grows like $\sqrt{n}$. The squares, however, have size of order $T/n$, and their sum settles down.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Quadratic variation of Brownian motion
+
+As $n \to \infty$,
+
+$$
+\sum_{i=0}^{n-1} |\Delta W_i| \to \infty
+\qquad \text{and} \qquad
+\sum_{i=0}^{n-1} (\Delta W_i)^2 \to T
+$$ {#eq-qv}
+
+in probability. The second limit also holds in mean square.
+:::
+
+The second claim takes two lines. Since $\Delta W_i \sim \mathcal{N}(0, T/n)$, the sum of squares has mean $n \cdot T/n = T$. The variance of $(\Delta W_i)^2$ is $2 (T/n)^2$, so by independence the variance of the sum is $2T^2/n \to 0$.
+
+```{python}
+#| label: fig-variation
+#| fig-cap: "Total and quadratic variation on $[0,1]$ as the grid is refined, for 30 Brownian paths (blue) and the smooth function $\\sin(2\\pi t)$ (teal). Total variation is finite for the smooth function and diverges for Brownian motion. Quadratic variation vanishes for the smooth function and converges to $T=1$ for Brownian motion."
+
+rng = np.random.default_rng(3)
+levels = np.arange(2, 17)
+n = 2**levels[-1]
+paths = np.hstack([np.zeros((30, 1)), rng.normal(0, np.sqrt(1 / n), (30, n)).cumsum(axis=1)])
+sine = np.sin(2 * np.pi * np.linspace(0, 1, n + 1))[None, :]
+
+def variation(x, power):
+    return np.array([(np.abs(np.diff(x[:, ::n // 2**k], axis=1))**power).sum(axis=1) for k in levels])
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, power, title in zip(axes, (1, 2), (r"total variation  $\sum|\Delta|$", r"quadratic variation  $\sum\Delta^2$")):
+    ax.plot(2.0**levels, variation(paths, power), color=BLUE, lw=0.8, alpha=0.35)
+    ax.plot(2.0**levels, variation(sine, power), color=TEAL, lw=2.2)
+    ax.set_xscale("log", base=2)
+    ax.set(title=title, xlabel="number of steps $n$")
+axes[0].set_yscale("log")
+axes[0].plot(2.0**levels, np.sqrt(2 * 2.0**levels / np.pi), color=INK, lw=1, ls="--")
+axes[0].text(2**9, 40, r"$\sqrt{2n/\pi}$", color=INK, ha="right")
+axes[1].axhline(1, color=INK, lw=1, ls="--")
+axes[1].text(2**16, 1.12, "$T = 1$", color=INK, ha="right")
+plt.tight_layout()
+plt.show()
+```
+
+@eq-qv is often abbreviated as $(dW_t)^2 = dt$. In ordinary calculus, squared increments are negligible. Here they add up to something of the same order as time itself, and this one fact is what changes the rules.
+
+### The chain rule breaks
+
+To see the damage, try to compute $\int_0^T W_t \, dW_t$. The ordinary chain rule would give $\tfrac{1}{2} W_T^2$. Now evaluate the sum with the integrand at the left end of each interval. The identity $a(b - a) = \tfrac{1}{2}(b^2 - a^2) - \tfrac{1}{2}(b - a)^2$ makes it telescope:
+
+$$
+\sum_{i=0}^{n-1} W_{t_i} \Delta W_i
+= \frac{1}{2} W_T^2 - \frac{1}{2} \sum_{i=0}^{n-1} (\Delta W_i)^2
+\;\longrightarrow\; \frac{1}{2} W_T^2 - \frac{1}{2} T .
+$$
+
+With the right end of each interval, the same algebra gives $\tfrac{1}{2} W_T^2 + \tfrac{1}{2} T$. The two answers differ by exactly the quadratic variation, and refining the grid does not bring them together.
+
+```{python}
+#| label: fig-endpoints
+#| fig-cap: "The integral of $W$ against itself along one path, computed on a grid of 20,000 steps. Left and right endpoints give different answers, and neither agrees with the ordinary chain rule. The gap between them grows like $t$."
+
+rng = np.random.default_rng(5)
+n, T = 20000, 2
+t = np.linspace(0, T, n + 1)
+dw = rng.normal(0, np.sqrt(T / n), n)
+w = np.concatenate([[0], dw.cumsum()])
+left = np.concatenate([[0], (w[:-1] * dw).cumsum()])
+right = np.concatenate([[0], (w[1:] * dw).cumsum()])
+
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.fill_between(t, left, right, color=GREY, alpha=0.35, lw=0)
+ax.plot(t, right, color=RED, lw=1.1, label=r"right endpoint: $\frac{1}{2}W_t^2 + \frac{1}{2}t$")
+ax.plot(t, w**2 / 2, color=INK, lw=1.1, label=r"ordinary chain rule: $\frac{1}{2}W_t^2$")
+ax.plot(t, left, color=BLUE, lw=1.1, label=r"left endpoint: $\frac{1}{2}W_t^2 - \frac{1}{2}t$")
+ax.set(xlabel="$t$", xlim=(0, T))
+ax.legend(loc="upper left")
+plt.show()
+```
+
+So the integral depends on a choice that ordinary calculus never asks us to make. Itô's choice is the left endpoint. It means the integrand only uses information available before the next increment arrives, which is what we want if $W$ is a noise source we cannot see coming.
+
+## Itô Calculus
+
+Ordinary calculus gives us an integral and a chain rule. Itô calculus provides a replacement for each.
+
+### The Itô integral
+
+We keep the choice from the last section and always evaluate the integrand at the left end of each interval.
+
+::: callout-note
+### Definition (Itô integral)
+
+Let $(f_t)_{t \geq 0}$ be a continuous process that depends only on the past of $W$ (it is **adapted**), with $\mathbb{E}\bigl[\sup_{t \leq T} f_t^2\bigr] < \infty$. Its **Itô integral** is the mean-square limit
+
+$$
+\int_0^T f_t \, dW_t = \lim_{n \to \infty} \sum_{i=0}^{n-1} f_{t_i} \bigl(W_{t_{i+1}} - W_{t_i}\bigr)
+$$
+
+over partitions $0 = t_0 < \cdots < t_n = T$ whose largest step goes to zero.
+:::
+
+One way to read the sum is as a betting game. At time $t_i$ we place a stake $f_{t_i}$ on the next move of $W$, and we have to decide before seeing it. Since each move is a fair bet, no strategy wins on average.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Mean and variance of the Itô integral
+
+$$
+\mathbb{E}\left[\int_0^T f_t \, dW_t\right] = 0
+\qquad \text{and} \qquad
+\mathbb{E}\left[\left(\int_0^T f_t \, dW_t\right)^{\!2}\,\right] = \int_0^T \mathbb{E}\bigl[f_t^2\bigr] \, dt .
+$$
+
+The second identity is called the **Itô isometry**.
+:::
+
+Both facts come from choosing the left endpoint: the stake $f_{t_i}$ is fixed before the next increment arrives, and is therefore independent of it.
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Write $\Delta W_i = W_{t_{i+1}} - W_{t_i}$ and $\Delta t_i = t_{i+1} - t_i$, and let $I_n = \sum_i f_{t_i} \Delta W_i$ be the approximating sum.
+
+**Mean.** Since $f_{t_i}$ depends only on the path up to time $t_i$, it is independent of $\Delta W_i$. Hence
+
+$$
+\mathbb{E}[I_n] = \sum_i \mathbb{E}[f_{t_i}] \, \underbrace{\mathbb{E}[\Delta W_i]}_{=\,0} = 0 .
+$$
+
+**Variance.** Squaring the sum gives
+
+$$
+\mathbb{E}[I_n^2] = \sum_i \mathbb{E}\bigl[f_{t_i}^2 (\Delta W_i)^2\bigr] + 2 \sum_{i < j} \mathbb{E}\bigl[f_{t_i} \Delta W_i \, f_{t_j} \Delta W_j\bigr] .
+$$
+
+For $i < j$, the product $f_{t_i} \Delta W_i \, f_{t_j}$ depends only on the path up to time $t_j$, so it is independent of $\Delta W_j$. Because $\mathbb{E}[\Delta W_j] = 0$, all cross terms vanish. In the first sum, $f_{t_i}$ is independent of $\Delta W_i$ and $\mathbb{E}[(\Delta W_i)^2] = \Delta t_i$, which leaves
+
+$$
+\mathbb{E}[I_n^2] = \sum_i \mathbb{E}\bigl[f_{t_i}^2\bigr] \, \Delta t_i .
+$$
+
+**Limit.** Let the partition become finer. By definition, $I_n$ converges to $\int_0^T f_t \, dW_t$ in mean square, so its first two moments converge as well. The sum on the right converges to $\int_0^T \mathbb{E}[f_t^2] \, dt$ by dominated convergence, since $f$ is continuous and $\sum_i f_{t_i}^2 \Delta t_i \leq T \sup_{t \leq T} f_t^2$, which has finite expectation.
+:::
+
+For the example from the last section, $\int_0^t W_s \, dW_s = \tfrac{1}{2}(W_t^2 - t)$, this gives mean zero and variance $\int_0^t s \, ds = t^2/2$. The distribution is far from normal, though: the integral can never fall below $-t/2$, while there is no limit on how large it gets.
+
+```{python}
+#| label: fig-ito-integral
+#| fig-cap: "400 paths of $\\int_0^t W_s \\, dW_s$, three of them highlighted. The paths stay above the dashed floor $-t/2$, and their average (black) stays at zero. The histogram shows the values at $t=1$ together with the exact density."
+
+rng = np.random.default_rng(12)
+n_paths, n_steps = 400, 5000
+t = np.linspace(0, 1, n_steps + 1)
+dW = rng.normal(0, np.sqrt(1 / n_steps), (n_paths, n_steps))
+W = np.hstack([np.zeros((n_paths, 1)), dW.cumsum(axis=1)])
+I = np.hstack([np.zeros((n_paths, 1)), (W[:, :-1] * dW).cumsum(axis=1)])
+t, I = t[::5], I[:, ::5]
+I = I[np.argsort(I[:, -1])]
+
+fig, (ax, ax_h) = plt.subplots(
+    1, 2, figsize=(9, 4.4), sharey=True,
+    gridspec_kw={"width_ratios": [5, 1], "wspace": 0.03},
+)
+ax.plot(t, I.T, color=BLUE, lw=0.4, alpha=0.2)
+for path, color in zip(I[[100, 310, 385]], [RED, TEAL, AMBER]):
+    ax.plot(t, path, color=color, lw=1.2)
+ax.plot(t, I.mean(axis=0), color=INK, lw=1.6)
+ax.plot(t, -t / 2, color=INK, lw=1, ls="--")
+ax.set(xlabel="$t$", ylabel=r"$\int_0^t W_s\,dW_s$", xlim=(0, 1), ylim=(-0.75, 3))
+
+# W_1^2 = 2x + 1 with W_1 standard normal
+x = np.linspace(-0.4995, 3, 2000)
+z = np.sqrt(2 * x + 1)
+ax_h.hist(I[:, -1], bins=np.arange(-0.5, 3.1, 0.125), density=True,
+          orientation="horizontal", color=BLUE, alpha=0.3)
+ax_h.plot(2 * stats.norm.pdf(z) / z, x, color=INK, lw=1.2)
+ax_h.set_xlim(0, 3)
+ax_h.set_xticks([])
+ax_h.spines["bottom"].set_visible(False)
+ax_h.tick_params(left=False)
+plt.show()
+```
+
+### Itô's lemma
+
+The processes we care about combine a smooth trend with accumulated noise.
+
+::: callout-note
+### Definition (Itô process)
+
+An **Itô process** is a process of the form
+
+$$
+X_t = X_0 + \int_0^t \mu_s \, ds + \int_0^t \sigma_s \, dW_s
+$$
+
+with adapted $\mu_t$ (the **drift**) and $\sigma_t$ (the **diffusion**). In short, we write $dX_t = \mu_t \, dt + \sigma_t \, dW_t$.
+:::
+
+What happens if we apply a function to such a process? Expand $f(t, X_t)$ to second order:
+
+$$
+df = \frac{\partial f}{\partial t} \, dt + \frac{\partial f}{\partial x} \, dX_t + \frac{1}{2} \frac{\partial^2 f}{\partial x^2} \, (dX_t)^2 + \cdots
+$$
+
+Ordinary calculus drops the last term. To see what we have to keep here, multiply out the square:
+
+$$
+(dX_t)^2 = \mu_t^2 \, (dt)^2 + 2 \mu_t \sigma_t \, dt \, dW_t + \sigma_t^2 \, (dW_t)^2 .
+$$
+
+A term matters only if it still adds up to something after summing over all the small steps. Split $[0, T]$ into $n$ steps of length $\Delta t = T/n$. A Brownian increment $\Delta W_i$ has standard deviation $\sqrt{\Delta t}$, which is much larger than $\Delta t$ when the step is small. The three products then behave very differently:
+
+-   $\sum_i (\Delta t)^2 = n \cdot (T/n)^2 = T^2/n \to 0$.
+-   $\sum_i \Delta t \, \Delta W_i = \Delta t \, W_T \to 0$, because $W_T$ is a fixed number for each path while $\Delta t$ shrinks to zero.
+-   $\sum_i (\Delta W_i)^2 \to T$, as we saw in @eq-qv.
+
+Only the last one survives. This is what the shorthand $(dt)^2 = 0$, $dt \, dW_t = 0$ and $(dW_t)^2 = dt$ stands for, and it leaves $(dX_t)^2 = \sigma_t^2 \, dt$. Collecting terms gives the chain rule of Itô calculus.
+
+::: {.callout-tip icon="false"}
+### Theorem (Itô's lemma)
+
+Let $X_t$ be an Itô process and let $f(t, x)$ be continuously differentiable in $t$ and twice continuously differentiable in $x$. Then
+
+$$
+df(t, X_t) = \left( \frac{\partial f}{\partial t} + \mu_t \frac{\partial f}{\partial x} + \frac{1}{2} \sigma_t^2 \frac{\partial^2 f}{\partial x^2} \right) dt + \sigma_t \frac{\partial f}{\partial x} \, dW_t ,
+$$ {#eq-ito}
+
+where all derivatives are evaluated at $(t, X_t)$.
+:::
+
+For $f(x) = x^2$ and $X_t = W_t$ this reads $d(W_t^2) = dt + 2 W_t \, dW_t$, which is exactly the correction we found by hand in the last section.
+
+The new term depends on the curvature of $f$. If $f$ is convex, an upward move of $X$ raises $f(X)$ by more than an equally large downward move lowers it. Fluctuations alone then push $f(X)$ upwards, even if $X$ itself has no trend. The exponential function shows this well. With $f(x) = e^x$, Itô's lemma gives
+
+$$
+d\bigl(e^{W_t}\bigr) = \tfrac{1}{2} e^{W_t} \, dt + e^{W_t} \, dW_t ,
+$$
+
+and since the $dW_t$ part has mean zero, $\mathbb{E}[e^{W_t}] = e^{t/2}$.
+
+```{python}
+#| label: fig-ito-lemma
+#| fig-cap: "The same Brownian paths before (left) and after (right) applying $f(x) = e^x$. The colour of a path is set by its final value and is the same in both panels. Brownian motion has no trend, but its exponential grows like $e^{t/2}$ on average (dashed). The solid black line is the average over 20,000 simulated paths. The right axis is cut off at 9."
+
+rng = np.random.default_rng(4)
+n_steps, T = 400, 2
+t = np.linspace(0, T, n_steps + 1)
+dW = rng.normal(0, np.sqrt(T / n_steps), (20000, n_steps))
+W = np.hstack([np.zeros((20000, 1)), dW.cumsum(axis=1)])
+
+shown = W[:150]
+order = np.argsort(np.abs(shown[:, -1]))
+colors = plt.cm.viridis(stats.norm.cdf(shown[:, -1] / np.sqrt(T)))
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
+for ax, f, expected in zip(axes, (lambda x: x, np.exp), (0 * t, np.exp(t / 2))):
+    for i in order:
+        ax.plot(t, f(shown[i]), color=colors[i], lw=0.6, alpha=0.6)
+    ax.plot(t, f(W).mean(axis=0), color=INK, lw=2.2)
+    ax.plot(t, expected, color=RED, lw=1.6, ls="--")
+    ax.set(xlabel="$t$", xlim=(0, T))
+axes[0].set_title("$W_t$")
+axes[1].set_title("$e^{W_t}$")
+axes[1].set_ylim(0, 9)
+plt.tight_layout()
+plt.show()
+```
+
+### The multivariate Itô lemma
+
+::: callout-note
+### Definition ($n$-dimensional Itô process)
+
+Let $\mathbf{W}_t$ be a standard $d$-dimensional Brownian motion. An **$n$-dimensional Itô process** satisfies
+
+$$
+d\mathbf{X}_t = \boldsymbol{\mu}_t \, dt + \boldsymbol{\sigma}_t \, d\mathbf{W}_t
+$$
+
+with an adapted drift vector $\boldsymbol{\mu}_t \in \mathbb{R}^n$ and an adapted diffusion matrix $\boldsymbol{\sigma}_t \in \mathbb{R}^{n \times d}$.
+:::
+
+The two dimensions $n$ and $d$ do not have to match: $n$ counts the quantities we track, $d$ the independent sources of noise that drive them. The entry $\sigma_t^{ij}$ says how strongly noise source $j$ acts on component $i$. Ten stock prices could be driven by three common noise factors ($n = 10$, $d = 3$), and a single quantity could be hit by several sources at once ($n = 1$, $d > 1$).
+
+To extend Itô's lemma we only need one more rule. Independent Brownian motions have no common variation, so $dW_t^i \, dW_t^j = 0$ for $i \neq j$. If two components have correlation $\rho$, the rule becomes $dB_t^i \, dB_t^j = \rho \, dt$. The same Taylor expansion as before then gives the general version.
+
+::: {.callout-tip icon="false"}
+### Theorem (Multivariate Itô's lemma)
+
+Let $f(t, \mathbf{x})$ be continuously differentiable in $t$ and twice continuously differentiable in $\mathbf{x}$, with gradient $\nabla f$ and Hessian $\nabla^2 f$. Then
+
+$$
+df(t, \mathbf{X}_t) = \left( \frac{\partial f}{\partial t} + \nabla f^\top \boldsymbol{\mu}_t + \frac{1}{2} \operatorname{tr}\!\bigl( \boldsymbol{\sigma}_t \boldsymbol{\sigma}_t^\top \nabla^2 f \bigr) \right) dt + \nabla f^\top \boldsymbol{\sigma}_t \, d\mathbf{W}_t .
+$$
+:::
+
+A useful special case is $f(x, y) = xy$, which gives the **product rule**
+
+$$
+d(X_t Y_t) = X_t \, dY_t + Y_t \, dX_t + dX_t \, dY_t .
+$$
+
+As an example, how far does an $m$-dimensional Brownian motion get from the origin? Take $f(\mathbf{x}) = \|\mathbf{x}\|^2$. The gradient is $2\mathbf{x}$ and the Hessian is $2 I_m$, so
+
+$$
+d\|\mathbf{W}_t\|^2 = m \, dt + 2 \, \mathbf{W}_t^\top d\mathbf{W}_t ,
+$$
+
+where $m$ is the dimension. Every dimension adds its own share of outward drift, and $\mathbb{E}\|\mathbf{W}_t\|^2 = m t$. In high dimensions this drift dominates the noise, and relative to its size the distance from the origin barely fluctuates.
+
+```{python}
+#| label: fig-radius
+#| fig-cap: "Distance from the origin for 60 Brownian paths each in 2, 20 and 200 dimensions. The dashed curves show $\\sqrt{m t}$. The spread around the curve stays about the same while the distance itself grows with the dimension."
+
+rng = np.random.default_rng(8)
+n_steps = 500
+t = np.linspace(0, 1, n_steps + 1)
+
+fig, ax = plt.subplots(figsize=(9, 4.4))
+for dim, color in zip((2, 20, 200), (BLUE, TEAL, RED)):
+    steps = rng.normal(0, np.sqrt(1 / n_steps), (60, n_steps, dim))
+    radius = np.linalg.norm(steps.cumsum(axis=1), axis=2)
+    radius = np.hstack([np.zeros((60, 1)), radius])
+    ax.plot(t, radius.T, color=color, lw=0.6, alpha=0.4)
+    ax.plot(t, np.sqrt(dim * t), color=INK, lw=1.2, ls="--")
+    ax.text(1.015, np.sqrt(dim), f"$m = {dim}$", color=color, va="center", fontsize=12)
+ax.set(xlabel="$t$", ylabel=r"$\|\mathbf{W}_t\|$", xlim=(0, 1), ylim=(0, None))
+plt.show()
+```
+
+With the integral and the chain rule in place, an equation like $dX_t = \mu(X_t) \, dt + \sigma(X_t) \, dW_t$ finally has a precise meaning.
+
+## Stochastic Differential Equations
+
+An ordinary differential equation $dx_t = \mu(t, x_t) \, dt$ describes a system by its rule of motion: wherever you are, $\mu$ tells you where to go next. A stochastic differential equation adds a second rule, which says how strongly you get shaken along the way.
+
+::: callout-note
+### Definition (Stochastic differential equation)
+
+Let $\mu, \sigma : [0, T] \times \mathbb{R} \to \mathbb{R}$ and let $x_0 \in \mathbb{R}$ be a starting point. A continuous adapted process $(X_t)_{0 \leq t \leq T}$ **solves** the stochastic differential equation (SDE)
+
+$$
+dX_t = \mu(t, X_t) \, dt + \sigma(t, X_t) \, dW_t, \qquad X_0 = x_0,
+$$ {#eq-sde}
+
+if both integrals below are well defined and, for all $t \leq T$,
+
+$$
+X_t = x_0 + \int_0^t \mu(s, X_s) \, ds + \int_0^t \sigma(s, X_s) \, dW_s .
+$$
+:::
+
+A solution is therefore an Itô process, but one whose drift and diffusion are functions of time and its own current value. The unknown $X$ appears on both sides, just as in an ODE. And the solution is a random process: every path of $W$ produces its own path of $X$.
+
+### Drift and diffusion
+
+To see what the two functions do, freeze them over a short time step $\Delta t$. Given $X_t = x$, the next increment is approximately
+
+$$
+X_{t + \Delta t} - x \;\approx\; \mu \, \Delta t + \sigma \, \Delta W \;\sim\; \mathcal{N}\bigl(\mu \, \Delta t, \; \sigma^2 \, \Delta t\bigr),
+$$
+
+with $\mu$ and $\sigma$ evaluated at $(t, x)$. So $\mu$ is the average velocity and $\sigma^2$ is the rate at which variance builds up. The drift moves the process by an amount of order $\Delta t$, the noise by an amount of order $\sqrt{\Delta t}$. Over short times the noise wins, which is why the paths look as rough as Brownian motion. Over long times the drift can take over and give the process its shape.
+
+Noise does more than blur the solution of an ODE. Take the drift $\mu(x) = x - x^3$. Without noise, every path that starts above zero settles at $1$, every path that starts below zero settles at $-1$, and nothing ever crosses. With constant noise, $dX_t = (X_t - X_t^3) \, dt + \sigma \, dW_t$, a path stays near one of the two levels for a while until a run of random kicks carries it over to the other.
+
+```{python}
+#| label: fig-double-well
+#| fig-cap: "Paths from the same starting points with drift $\\mu(x) = x - x^3$, without noise (left) and with constant noise $\\sigma = 0.5$ (right). The background shows the direction of the drift, upwards in red and downwards in blue. Without noise, a path never leaves its side. With noise, paths switch between the two levels, as the highlighted one does."
+
+from matplotlib.colors import LinearSegmentedColormap
+
+rng = np.random.default_rng(3)
+T, dt = 60, 0.01
+t = np.arange(0, T + dt / 2, dt)
+starts = np.linspace(-1.8, 1.8, 14)
+
+
+def simulate(sigma):
+    X = np.empty((len(t), len(starts)))
+    X[0] = starts
+    for k in range(len(t) - 1):
+        noise = rng.normal(0, np.sqrt(dt), len(starts))
+        X[k + 1] = X[k] + (X[k] - X[k] ** 3) * dt + sigma * noise
+    return X
+
+
+drift_map = LinearSegmentedColormap.from_list("drift", [BLUE, "white", RED])
+grid = np.linspace(-2.2, 2.2, 400)
+shade = np.tanh(1.5 * (grid - grid**3))[:, None]
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharey=True,
+                         gridspec_kw={"width_ratios": [1, 2.2], "wspace": 0.06})
+for ax, sigma, t_max in zip(axes, (0, 0.5), (8, T)):
+    X = simulate(sigma)
+    ax.imshow(shade, extent=(0, t_max, -2.2, 2.2), origin="lower", aspect="auto",
+              cmap=drift_map, vmin=-1, vmax=1, alpha=0.3)
+    ax.plot(t, X, color=INK, lw=1.1 if sigma == 0 else 0.4,
+            alpha=0.8 if sigma == 0 else 0.18)
+    if sigma > 0:
+        time_up = (X > 0).mean(axis=0)
+        best = np.argmin(np.abs(time_up - 0.5))
+        ax.plot(t, X[:, best], color=INK, lw=0.9)
+    ax.set(xlabel="$t$", xlim=(0, t_max), ylim=(-2.2, 2.2))
+axes[0].set_ylabel("$X_t$")
+axes[0].set_title(r"no noise, $\sigma = 0$")
+axes[1].set_title(r"with noise, $\sigma = 0.5$")
+plt.show()
+```
+
+When $\sigma$ does not depend on $x$, as here, the noise is called **additive**. When it does, the noise is **multiplicative**: the size of the kicks changes with the state of the process.
+
+### Systems of SDEs
+
+Several quantities that influence each other are described by a vector-valued SDE.
+
+::: callout-note
+### Definition ($n$-dimensional SDE)
+
+Let $\mathbf{W}_t$ be a standard $d$-dimensional Brownian motion. An **$n$-dimensional SDE** has the form
+
+$$
+d\mathbf{X}_t = \boldsymbol{\mu}(t, \mathbf{X}_t) \, dt + \boldsymbol{\sigma}(t, \mathbf{X}_t) \, d\mathbf{W}_t, \qquad \mathbf{X}_0 = \mathbf{x}_0,
+$$
+
+with a drift $\boldsymbol{\mu}(t, \mathbf{x}) \in \mathbb{R}^n$ and a diffusion matrix $\boldsymbol{\sigma}(t, \mathbf{x}) \in \mathbb{R}^{n \times d}$.
+:::
+
+The drift is now a vector field, and we can draw it. Over a short step the process moves along the arrows and is shaken by noise with covariance $\boldsymbol{\sigma} \boldsymbol{\sigma}^\top \Delta t$. The example below is the Van der Pol oscillator, a classic model of a system that keeps itself oscillating, with noise added to both components:
+
+$$
+\begin{aligned}
+dX_t &= Y_t \, dt + \sigma \, dW_t^1, \\
+dY_t &= \bigl((1 - X_t^2) \, Y_t - X_t\bigr) \, dt + \sigma \, dW_t^2 .
+\end{aligned}
+$$
+
+```{python}
+#| label: fig-van-der-pol
+#| fig-cap: "The Van der Pol oscillator with increasing noise. Grey lines follow the drift. Each panel shows one path started at the red dot, coloured by time from dark to light. Without noise the path settles on a closed loop. Noise blurs the loop, but the drift keeps pulling the path back to it."
+
+from matplotlib.collections import LineCollection
+
+rng = np.random.default_rng(5)
+T, dt = 40, 0.005
+n_steps = int(T / dt)
+
+
+def drift(x, y):
+    return y, (1 - x**2) * y - x
+
+
+gx, gy = np.meshgrid(np.linspace(-3.6, 3.6, 40), np.linspace(-4.4, 4.4, 40))
+fig, axes = plt.subplots(1, 3, figsize=(9, 3.7), sharey=True)
+for ax, sigma in zip(axes, (0, 0.15, 0.4)):
+    P = np.empty((n_steps + 1, 2))
+    P[0] = (0.3, 0.3)
+    kicks = rng.normal(0, np.sqrt(dt), (n_steps, 2))
+    for k in range(n_steps):
+        P[k + 1] = P[k] + np.array(drift(*P[k])) * dt + sigma * kicks[k]
+    ax.streamplot(gx, gy, *drift(gx, gy), color=GREY, linewidth=0.6,
+                  arrowsize=0.7, density=0.9, zorder=1)
+    segments = np.stack([P[:-1], P[1:]], axis=1)
+    path = LineCollection(segments, cmap="viridis", lw=0.9, zorder=2)
+    path.set_array(np.linspace(0, 1, n_steps))
+    ax.add_collection(path)
+    ax.plot(*P[0], "o", color=RED, ms=5, zorder=3)
+    ax.set(xlabel="$X_t$", xlim=(-3.6, 3.6), ylim=(-4.4, 4.4))
+    ax.set_title(rf"$\sigma = {sigma}$")
+axes[0].set_ylabel("$Y_t$")
+plt.tight_layout()
+plt.show()
+```
+
+Both figures were simulated, since neither equation has a simple closed-form solution. The next section looks at the equations that do, and at how to simulate the ones that don't.
+
+## Solving SDEs
+
+Most SDEs have no closed-form solution. The ones that do are usually solved with the same trick: find a function $f$ for which Itô's lemma turns $f(t, X_t)$ into something we can integrate directly, then undo $f$. Two examples show how this works.
+
+### Geometric Brownian motion
+
+Suppose a quantity grows at rate $\mu$ and is hit by noise proportional to its own size, for constants $\mu \in \mathbb{R}$ and $\sigma > 0$:
+
+$$
+dX_t = \mu X_t \, dt + \sigma X_t \, dW_t, \qquad X_0 = x_0 > 0 .
+$$
+
+This is the standard first model for populations and stock prices. Without noise the solution is $x_0 e^{\mu t}$, which suggests taking the logarithm.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Geometric Brownian motion
+
+The solution is
+
+$$
+X_t = x_0 \exp\!\Bigl( \bigl(\mu - \tfrac{1}{2} \sigma^2\bigr) t + \sigma W_t \Bigr),
+$$
+
+with mean $\mathbb{E}[X_t] = x_0 e^{\mu t}$ and median $x_0 e^{(\mu - \sigma^2/2) t}$.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Apply Itô's lemma to $f(x) = \ln x$, with $f'(x) = 1/x$ and $f''(x) = -1/x^2$:
+
+$$
+\begin{aligned}
+d(\ln X_t) &= \Bigl( \mu X_t \cdot \frac{1}{X_t} - \frac{1}{2} \sigma^2 X_t^2 \cdot \frac{1}{X_t^2} \Bigr) dt + \sigma X_t \cdot \frac{1}{X_t} \, dW_t \\
+&= \bigl(\mu - \tfrac{1}{2} \sigma^2\bigr) dt + \sigma \, dW_t .
+\end{aligned}
+$$
+
+The right-hand side no longer contains $X_t$, so we can integrate it: $\ln X_t = \ln x_0 + (\mu - \tfrac{1}{2} \sigma^2) t + \sigma W_t$. Taking the exponential gives the formula. The logarithm assumed $X_t > 0$, but the result is always positive, and applying Itô's lemma to it directly confirms that it solves the equation.
+
+**Mean and median.** Since $\sigma W_t \sim \mathcal{N}(0, \sigma^2 t)$, we have $\mathbb{E}[e^{\sigma W_t}] = e^{\sigma^2 t / 2}$, which cancels the $-\tfrac{1}{2}\sigma^2 t$ in the exponent. The median of $W_t$ is zero, and the exponential preserves medians because it is increasing.
+:::
+
+The mean and the median grow at different rates, and the gap is exactly the Itô correction $\tfrac{1}{2} \sigma^2$. If the noise is strong enough, $\sigma^2 > 2 \mu > 0$, the two even move in opposite directions: the average explodes while the typical path dies out.
+
+```{python}
+#| label: fig-gbm
+#| fig-cap: "300 paths of geometric Brownian motion with $\\mu = 0.5$ and $\\sigma = 1.2$, on a logarithmic scale. Paths that end below their starting value are blue, the others amber. By $t = 10$ the mean has grown by a factor of about 150, yet roughly 72% of all paths are expected to end below their starting value. The mean is carried by a few very large paths."
+
+rng = np.random.default_rng(21)
+mu, sigma, T, n_steps = 0.5, 1.2, 10, 1000
+t = np.linspace(0, T, n_steps + 1)
+dW = rng.normal(0, np.sqrt(T / n_steps), (300, n_steps))
+W = np.hstack([np.zeros((300, 1)), dW.cumsum(axis=1)])
+X = np.exp((mu - sigma**2 / 2) * t + sigma * W)
+
+fig, ax = plt.subplots(figsize=(9, 4.4))
+ax.plot(t, X[X[:, -1] < 1].T, color=BLUE, lw=0.4, alpha=0.3)
+ax.plot(t, X[X[:, -1] >= 1].T, color=AMBER, lw=0.4, alpha=0.45)
+ax.axhline(1, color=GREY, lw=1, zorder=0)
+for rate, name, color in [(mu, "mean", RED), (mu - sigma**2 / 2, "median", INK)]:
+    ax.plot(t, np.exp(rate * t), color=color, lw=2)
+    ax.text(T * 1.01, np.exp(rate * T), name, color=color, va="center", fontsize=12)
+ax.set_yscale("log")
+ax.set(xlabel="$t$", ylabel="$X_t$", xlim=(0, T), ylim=(1e-6, 1e5))
+plt.show()
+```
+
+### The Ornstein-Uhlenbeck process
+
+Geometric Brownian motion can wander off without limit. Many quantities don't: when they are unusually high they tend to fall, and when they are unusually low they tend to rise. This behaviour is called **mean reversion**. The simplest way to build it into an SDE is a drift that points back to a long-run level $\bar{x}$ and gets stronger with the distance from it:
+
+$$
+dX_t = \theta (\bar{x} - X_t) \, dt + \sigma \, dW_t, \qquad X_0 = x_0 .
+$$
+
+The parameter $\theta > 0$ is the speed of mean reversion. Above $\bar{x}$ the drift is negative, below $\bar{x}$ it is positive. The equation goes back to @uhlenbeck1930, who used it for the velocity of a particle in a fluid. As for a linear ODE, an integrating factor solves it.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Ornstein-Uhlenbeck process
+
+The solution is
+
+$$
+X_t = \bar{x} + (x_0 - \bar{x}) e^{-\theta t} + \sigma \int_0^t e^{-\theta (t - s)} \, dW_s ,
+$$
+
+and for every $t > 0$ it is normally distributed,
+
+$$
+X_t \sim \mathcal{N}\!\left( \bar{x} + (x_0 - \bar{x}) e^{-\theta t}, \; \frac{\sigma^2}{2 \theta} \bigl(1 - e^{-2 \theta t}\bigr) \right).
+$$
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Apply Itô's lemma to $f(t, x) = e^{\theta t} x$. The second derivative in $x$ is zero, so there is no correction term:
+
+$$
+d\bigl(e^{\theta t} X_t\bigr) = \theta e^{\theta t} X_t \, dt + e^{\theta t} \, dX_t = \theta \bar{x} \, e^{\theta t} \, dt + \sigma e^{\theta t} \, dW_t .
+$$
+
+The terms with $X_t$ cancel. Integrating from $0$ to $t$ gives
+
+$$
+e^{\theta t} X_t = x_0 + \bar{x} \bigl(e^{\theta t} - 1\bigr) + \sigma \int_0^t e^{\theta s} \, dW_s ,
+$$
+
+and multiplying by $e^{-\theta t}$ gives the formula.
+
+**Distribution.** The integrand $e^{-\theta (t - s)}$ is not random, so the approximating sums are sums of independent normal variables, and their limit is normal too. Its mean is zero, and by the Itô isometry its variance is
+
+$$
+\sigma^2 \int_0^t e^{-2 \theta (t - s)} \, ds = \frac{\sigma^2}{2 \theta} \bigl(1 - e^{-2 \theta t}\bigr) .
+$$
+:::
+
+The starting point is forgotten exponentially fast: the expected distance to $\bar{x}$ halves every $\ln(2) / \theta$ units of time, the **half-life** of the process. As $t \to \infty$, the distribution approaches $\mathcal{N}\bigl(\bar{x}, \sigma^2 / (2\theta)\bigr)$ no matter where the process began. In this balance, the noise spreads the paths out exactly as fast as the drift pulls them together.
+
+```{python}
+#| label: fig-ou
+#| fig-cap: "Ornstein-Uhlenbeck paths from three starting points, with $\\bar{x} = 0$, $\\theta = 1$ and $\\sigma = 0.7$. The thick lines are the means, the bands cover two standard deviations. The histogram on the right pools all paths at $t = 6$ and compares them with the limiting normal density."
+
+rng = np.random.default_rng(17)
+theta, sigma, T, n_steps, n_paths = 1, 0.7, 6, 600, 150
+t = np.linspace(0, T, n_steps + 1)
+dt = T / n_steps
+decay = np.exp(-theta * dt)
+step_sd = sigma * np.sqrt((1 - decay**2) / (2 * theta))
+sd = sigma * np.sqrt((1 - np.exp(-2 * theta * t)) / (2 * theta))
+
+fig, (ax, ax_h) = plt.subplots(
+    1, 2, figsize=(9, 4.4), sharey=True,
+    gridspec_kw={"width_ratios": [5, 1], "wspace": 0.03},
+)
+final = []
+for x0, color in zip((3, 0, -3), (RED, TEAL, BLUE)):
+    X = np.full((n_steps + 1, n_paths), float(x0))
+    for k in range(n_steps):
+        X[k + 1] = decay * X[k] + step_sd * rng.normal(size=n_paths)
+    mean = x0 * np.exp(-theta * t)
+    ax.fill_between(t, mean - 2 * sd, mean + 2 * sd, color=color, alpha=0.12, lw=0)
+    ax.plot(t, X[:, :12], color=color, lw=0.6, alpha=0.5)
+    ax.plot(t, mean, color=color, lw=2.2)
+    final.append(X[-1])
+ax.set(xlabel="$t$", ylabel="$X_t$", xlim=(0, T), ylim=(-3.8, 3.8))
+
+x = np.linspace(-3.8, 3.8, 400)
+ax_h.hist(np.concatenate(final), bins=30, density=True, orientation="horizontal",
+          color=GREY, alpha=0.8)
+ax_h.plot(stats.norm.pdf(x, 0, sigma / np.sqrt(2 * theta)), x, color=INK, lw=1.4)
+ax_h.set_xticks([])
+ax_h.spines["bottom"].set_visible(False)
+ax_h.tick_params(left=False)
+plt.show()
+```
+
+Mean reversion is useful in finance because it makes a quantity partly predictable. A stock price modelled by geometric Brownian motion has no level to return to, but some other quantities do:
+
+-   **Interest rates** do not grow forever like a stock price can. Modelling the short rate as an Ornstein-Uhlenbeck process gives the Vasicek model [@vasicek1977], one of the classic models for pricing bonds.
+-   **Volatility** jumps up in a crisis and calms down afterwards. Models such as Heston's [@heston1993] therefore let it revert to a long-run level.
+-   **Spreads** between two closely related stocks can be mean-reverting even when each price on its own is not. Pairs trading [@gatev2006] bets on an unusually wide spread closing again, and the half-life gives an idea of how long that takes.
+
+The hard part in practice is that $\bar{x}$ and $\theta$ have to be estimated and can change. A spread that looks mean-reverting in past data may simply never come back.
+
+### Simulation
+
+When no formula is available, we go back to the short-time picture from the last section and take it literally: freeze the drift and the diffusion, take a small step, and repeat.
+
+::: callout-note
+### Definition (Euler-Maruyama method)
+
+Let $\Delta t = T/n$ and $\hat{X}_0 = x_0$. For $i = 0, \ldots, n - 1$, set
+
+$$
+\hat{X}_{i+1} = \hat{X}_i + \mu(t_i, \hat{X}_i) \, \Delta t + \sigma(t_i, \hat{X}_i) \sqrt{\Delta t} \, Z_i ,
+$$
+
+where $t_i = i \, \Delta t$ and $Z_0, Z_1, \ldots$ are independent $\mathcal{N}(0, 1)$ variables.
+:::
+
+@higham2001 is a very readable introduction to this method. In Python it is a short loop. Here it simulates the Ornstein-Uhlenbeck process from above:
+
+```{python}
+#| echo: true
+#| output: false
+
+import numpy as np
+
+
+def euler_maruyama(mu, sigma, x0, T, n, rng):
+    """Simulate dX = mu(t, X) dt + sigma(t, X) dW."""
+    dt = T / n
+    X = np.empty(n + 1)
+    X[0] = x0
+    for i in range(n):
+        t, x = i * dt, X[i]
+        dW = np.sqrt(dt) * rng.normal()
+        X[i + 1] = x + mu(t, x) * dt + sigma(t, x) * dW
+    return X
+
+
+path = euler_maruyama(
+    mu=lambda t, x: 1.0 * (0.0 - x),  # theta = 1, x_bar = 0
+    sigma=lambda t, x: 0.7,
+    x0=3.0, T=6.0, n=600,
+    rng=np.random.default_rng(0),
+)
+```
+
+The method works in the same way for systems, and both figures in the last section were made with it.
+
+How large is the error [@kloeden1992]? That depends on what we need. If the simulated path itself should be close to the true one, we look at the **strong error** $\mathbb{E}|X_T - \hat{X}_n|$, which for well-behaved coefficients shrinks like $\sqrt{\Delta t}$. If only averages matter, we look at the **weak error** $\bigl|\mathbb{E}[g(X_T)] - \mathbb{E}[g(\hat{X}_n)]\bigr|$ for a smooth function $g$, which shrinks like $\Delta t$. Geometric Brownian motion is a good test case, because we know the exact solution. @fig-euler compares the two: on the left the simulated and the exact path, on the right how both errors shrink with the step size.
+
+```{python}
+#| label: fig-euler
+#| fig-cap: "Euler-Maruyama for geometric Brownian motion with $\\mu = 1$ and $\\sigma = 0.8$. Left: the exact path (black) and approximations driven by the same Brownian motion with 4, 16 and 64 steps. Right: the strong error (estimated from 10,000 paths) and the weak error for $g(x) = x$ (computed exactly). The dashed lines have slopes 1/2 and 1."
+
+mu, sigma, T = 1, 0.8, 1
+
+
+def euler(dW, dt):
+    factors = 1 + mu * dt + sigma * dW
+    return np.hstack([np.ones((len(dW), 1)), factors.cumprod(axis=1)])
+
+
+fig, (ax, ax_e) = plt.subplots(1, 2, figsize=(9, 4), gridspec_kw={"width_ratios": [1.3, 1]})
+
+rng = np.random.default_rng(2)
+N = 1024
+t = np.linspace(0, T, N + 1)
+dW = rng.normal(0, np.sqrt(T / N), (1, N))
+W = np.concatenate([[0], dW[0].cumsum()])
+ax.plot(t, np.exp((mu - sigma**2 / 2) * t + sigma * W), color=INK, lw=0.9, label="exact")
+for n, color in zip((4, 16, 64), (AMBER, TEAL, RED)):
+    coarse = dW.reshape(1, n, -1).sum(axis=2)
+    ax.plot(np.linspace(0, T, n + 1), euler(coarse, T / n)[0], "o-", color=color,
+            lw=1.3, ms=3.5 if n < 64 else 0, label=f"$n = {n}$")
+ax.set(xlabel="$t$", ylabel="$X_t$", xlim=(0, T))
+ax.legend()
+
+dW = rng.normal(0, np.sqrt(T / N), (10000, N))
+exact = np.exp((mu - sigma**2 / 2) * T + sigma * dW.sum(axis=1))
+ns = 2 ** np.arange(2, 10)
+steps = T / ns
+strong = [np.abs(exact - euler(dW.reshape(10000, n, -1).sum(axis=2), T / n)[:, -1]).mean()
+          for n in ns]
+weak = np.exp(mu * T) - (1 + mu * steps) ** ns
+for err, slope, name, color in [(strong, 0.5, "strong error", BLUE), (weak, 1, "weak error", RED)]:
+    ax_e.loglog(steps, err, "o", color=color, ms=5, label=name)
+    ax_e.loglog(steps, err[-1] * (steps / steps[-1]) ** slope, color=color, lw=1, ls="--")
+ax_e.set(xlabel=r"step size $\Delta t$")
+ax_e.legend()
+plt.tight_layout()
+plt.show()
+```
+
+## When Does a Solution Exist?
+
+So far we have taken for granted that an SDE has a solution, and that there is only one. Neither is automatic.
+
+### What can go wrong
+
+Two examples show the problem, and both can be checked with Itô's lemma.
+
+**More than one solution.** Start the equation
+
+$$
+dX_t = 3 X_t^{1/3} \, dt + 3 X_t^{2/3} \, dW_t
+$$
+
+at $X_0 = 0$. The constant $X_t = 0$ solves it. But so does $X_t = W_t^3$, since Itô's lemma gives $d(W_t^3) = 3 W_t \, dt + 3 W_t^2 \, dW_t$. The same equation, driven by the same noise, allows two different answers.
+
+**A solution that explodes.** Start the equation
+
+$$
+dX_t = X_t^3 \, dt + X_t^2 \, dW_t
+$$
+
+at $X_0 = 1$. Its solution is $X_t = 1 / (1 - W_t)$, which shoots off to infinity as soon as $W_t$ reaches $1$. Brownian motion reaches every level sooner or later, so this happens to every path, at a random time.
+
+```{python}
+#| label: fig-pathologies
+#| fig-cap: "Left: two solutions of the same equation with the same starting point and the same noise. Right: eight paths of $1 / (1 - W_t)$. Three of them explode before $t = 1$, at the times marked by the dashed lines. The others will explode later."
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.8))
+n_steps = 4000
+t = np.linspace(0, 1, n_steps + 1)
+
+
+def brownian(rng, n_paths):
+    steps = rng.normal(0, np.sqrt(1 / n_steps), (n_paths, n_steps))
+    return np.hstack([np.zeros((n_paths, 1)), steps.cumsum(axis=1)])
+
+
+W = brownian(np.random.default_rng(61), 1)[0]
+axes[0].plot(t, W**3, color=BLUE, lw=1.1, label="$X_t = W_t^3$")
+axes[0].plot(t, 0 * t, color=RED, lw=1.8, label="$X_t = 0$")
+axes[0].set(title="not unique", xlabel="$t$", ylabel="$X_t$", xlim=(0, 1))
+axes[0].legend(loc="upper left")
+
+for w in brownian(np.random.default_rng(148), 8):
+    if w.max() >= 1:
+        hit = np.argmax(w >= 1)
+        axes[1].plot(t[:hit], 1 / (1 - w[:hit]), color=RED, lw=1.1)
+        axes[1].axvline(t[hit], color=INK, lw=0.8, ls="--")
+    else:
+        axes[1].plot(t, 1 / (1 - w), color=BLUE, lw=0.8, alpha=0.6)
+axes[1].set(title="explodes", xlabel="$t$", xlim=(0, 1), ylim=(0, 15))
+plt.tight_layout()
+plt.show()
+```
+
+### Existence and uniqueness
+
+In the first example, the coefficients are infinitely steep at zero. In the second, they grow too fast. The following theorem rules out both [@oksendal2003].
+
+::: {.callout-tip icon="false"}
+### Theorem (Existence and uniqueness)
+
+Consider the SDE $dX_t = \mu(t, X_t) \, dt + \sigma(t, X_t) \, dW_t$ with $X_0 = x_0$ and measurable $\mu$ and $\sigma$. **If** there is a constant $K$ such that for all $t \in [0, T]$ and $x, y \in \mathbb{R}$
+
+$$
+\begin{aligned}
+|\mu(t, x) - \mu(t, y)| + |\sigma(t, x) - \sigma(t, y)| &\leq K |x - y| , \\
+|\mu(t, x)| + |\sigma(t, x)| &\leq K (1 + |x|) .
+\end{aligned}
+$$ {#eq-conditions}
+
+**then** both of the following hold:
+
+1.  **Existence:** the SDE has a solution on $[0, T]$.
+2.  **Uniqueness:** it has only one. If $X$ and $Y$ are both solutions, then $\mathbb{P}(X_t = Y_t \text{ for all } t \in [0, T]) = 1$.
+:::
+
+So if both conditions hold, there is exactly one solution. The conditions are **sufficient, but not necessary**: if one of them fails, the theorem tells us nothing. There may be no solution on $[0, T]$, several, or still exactly one.
+
+The first condition is called **Lipschitz continuity**. It says that nearby points have similar coefficients, which prevents solutions from splitting. The second is **linear growth**, which prevents explosions. In $n$ dimensions the theorem holds in the same form, with norms in place of absolute values.
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+**Uniqueness.** Let $X$ and $Y$ be two solutions with the same starting point and the same $W$, and let $D_t = X_t - Y_t$. Linear growth ensures that $\mathbb{E}[D_t^2]$ is bounded on $[0, T]$. Subtracting the two integral equations gives
+
+$$
+D_t = \int_0^t \bigl(\mu(s, X_s) - \mu(s, Y_s)\bigr) \, ds + \int_0^t \bigl(\sigma(s, X_s) - \sigma(s, Y_s)\bigr) \, dW_s .
+$$
+
+Now use $(a + b)^2 \leq 2a^2 + 2b^2$, the Cauchy-Schwarz inequality for the first integral, and the Itô isometry for the second. By the Lipschitz condition, both squared differences are at most $K^2 D_s^2$, so
+
+$$
+\mathbb{E}[D_t^2] \leq 2 K^2 (T + 1) \int_0^t \mathbb{E}[D_s^2] \, ds .
+$$
+
+A bounded, non-negative function that is at most a constant times its own integral must be zero (Grönwall's inequality). So $X_t = Y_t$ with probability one for each $t$, and by continuity for all $t$ at once.
+
+**Existence (idea).** As for ODEs, start with $X_t^{(0)} = x_0$ and plug each guess into the right-hand side to get the next one:
+
+$$
+X_t^{(k+1)} = x_0 + \int_0^t \mu(s, X_s^{(k)}) \, ds + \int_0^t \sigma(s, X_s^{(k)}) \, dW_s .
+$$
+
+The estimate above, applied to $X^{(k+1)} - X^{(k)}$, shows that the mean-square differences shrink like $C^k / k!$ for some constant $C$. The sequence therefore converges, and its limit solves the equation.
+:::
+
+Geometric Brownian motion and the Ornstein-Uhlenbeck process have linear coefficients, so the theorem covers both. The drift $x - x^3$ from @fig-double-well is not covered, because it grows faster than linearly. That equation still has exactly one solution for all times, since its drift points back towards the origin when $|x|$ is large. It is an example of why the conditions are not necessary.
+
+### The Markov property
+
+The solution of an SDE has no memory: where it goes next depends on where it is now, but not on how it got there. To state this precisely, let $\mathcal{F}_s$ denote the information contained in the path of $W$ up to time $s$.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Markov property
+
+Let $\mu$ and $\sigma$ satisfy the Lipschitz and linear growth conditions in @eq-conditions, and let $X$ be the solution of $dX_t = \mu(t, X_t) \, dt + \sigma(t, X_t) \, dW_t$ with $X_0 = x_0$. Then $X$ is a **Markov process**: for all $0 \leq s \leq t \leq T$ and every bounded measurable function $g : \mathbb{R} \to \mathbb{R}$,
+
+$$
+\mathbb{E}\bigl[g(X_t) \mid \mathcal{F}_s\bigr] = \mathbb{E}\bigl[g(X_t) \mid X_s\bigr] .
+$$
+:::
+
+In words: for predicting $X_t$, knowing the whole history up to time $s$ is no better than knowing $X_s$ alone.
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+After time $s$, the process satisfies
+
+$$
+X_t = X_s + \int_s^t \mu(u, X_u) \, du + \int_s^t \sigma(u, X_u) \, dW_u ,
+$$
+
+which is the same SDE, started at time $s$ from $X_s$. By @eq-conditions its solution is unique, so $X_t$ is determined by the starting value and the increments of $W$ after time $s$:
+
+$$
+X_t = \Phi\bigl(X_s, \, (W_u - W_s)_{s \leq u \leq t}\bigr)
+$$
+
+for some measurable function $\Phi$. The value $X_s$ is known given $\mathcal{F}_s$, while the increments are independent of $\mathcal{F}_s$. We can therefore average over the increments and treat $X_s$ as fixed:
+
+$$
+\begin{aligned}
+\mathbb{E}\bigl[g(X_t) \mid \mathcal{F}_s\bigr] &= h(X_s) , \quad \text{where} \\
+h(x) &= \mathbb{E}\Bigl[g\bigl(\Phi(x, (W_u - W_s)_{s \leq u \leq t})\bigr)\Bigr] .
+\end{aligned}
+$$
+
+The right-hand side depends on the past only through $X_s$, which is the claim.
+:::
+
+This changes the question we can ask. Instead of following single paths, we can describe where the process is likely to be at time $t$, and how this distribution moves. That is the subject of the last section.
+
+## The Fokker-Planck Equation
+
+A single path of an SDE is random, but the distribution of $X_t$ is not. Its density $p(t, x)$ changes over time in a completely deterministic way, described by a partial differential equation [@risken1996].
+
+::: {.callout-tip icon="false"}
+### Theorem (Fokker-Planck equation)
+
+Let $X$ solve $dX_t = \mu(t, X_t) \, dt + \sigma(t, X_t) \, dW_t$, and suppose that $X_t$ has a density $p(t, x)$ and that $p$, $\mu$ and $\sigma$ are sufficiently smooth. Then
+
+$$
+\frac{\partial p}{\partial t} = - \frac{\partial}{\partial x} \bigl[ \mu(t, x) \, p \bigr] + \frac{1}{2} \frac{\partial^2}{\partial x^2} \bigl[ \sigma^2(t, x) \, p \bigr] .
+$$ {#eq-fp}
+:::
+
+The first term moves probability along the drift, the second spreads it out. For Brownian motion ($\mu = 0$, $\sigma = 1$) only the second term is left, and @eq-fp becomes the heat equation $\partial_t p = \frac{1}{2} \partial_x^2 p$. Its solution is the widening bell curve from @fig-fan.
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Take any smooth function $f$ that is zero outside a bounded interval. By Itô's lemma,
+
+$$
+df(X_t) = \Bigl( \mu f'(X_t) + \tfrac{1}{2} \sigma^2 f''(X_t) \Bigr) dt + \sigma f'(X_t) \, dW_t .
+$$
+
+The $dW_t$ term has mean zero. Taking expectations and writing them as integrals against $p$ gives
+
+$$
+\int f \, \frac{\partial p}{\partial t} \, dx = \int \Bigl( \mu f' + \tfrac{1}{2} \sigma^2 f'' \Bigr) p \, dx .
+$$
+
+Now integrate by parts, once for the first term and twice for the second. The boundary terms vanish because $f$ is zero far out:
+
+$$
+\int f \, \frac{\partial p}{\partial t} \, dx = \int f \, \Bigl( - \frac{\partial}{\partial x} [\mu p] + \frac{1}{2} \frac{\partial^2}{\partial x^2} [\sigma^2 p] \Bigr) dx .
+$$
+
+This holds for every such $f$, so the two functions multiplying $f$ must be equal.
+:::
+
+For a system of $n$ equations driven by a $d$-dimensional Brownian motion, the same argument with the multivariate Itô lemma gives
+
+$$
+\frac{\partial p}{\partial t} = - \sum_{i=1}^n \frac{\partial}{\partial x_i} \bigl[ \mu^i p \bigr] + \frac{1}{2} \sum_{i,j=1}^n \frac{\partial^2}{\partial x_i \partial x_j} \bigl[ (\sigma \sigma^\top)^{ij} p \bigr] .
+$$
+
+```{python}
+#| label: fig-fokker-planck
+#| fig-cap: "The equation from @fig-double-well with $\\sigma = 0.5$, started close to zero. Left: the density $p(t, x)$ from the Fokker-Planck equation (shading) and six simulated paths. Right: the density at $t = 8$ against a histogram of 20,000 simulated paths."
+
+from scipy.linalg import expm
+
+sigma, T, dt = 0.5, 8, 0.01
+t = np.arange(0, T + dt / 2, dt)
+
+# Fokker-Planck equation on a grid: probability flows between neighbouring cells
+edges = np.linspace(-2.2, 2.2, 401)
+dx = edges[1] - edges[0]
+x = (edges[1:] + edges[:-1]) / 2
+drift = edges[1:-1] - edges[1:-1] ** 3
+from_left = drift / 2 + sigma**2 / (2 * dx)
+from_right = drift / 2 - sigma**2 / (2 * dx)
+flux = np.zeros((401, 400))
+inner = np.arange(1, 400)
+flux[inner, inner - 1], flux[inner, inner] = from_left, from_right
+step = expm(-(flux[1:] - flux[:-1]) / dx * dt)
+p = np.empty((len(t), 400))
+p[0] = stats.norm.pdf(x, 0, 0.1)
+for k in range(len(t) - 1):
+    p[k + 1] = step @ p[k]
+
+# the same process, simulated
+rng = np.random.default_rng(12)
+X = np.empty((len(t), 20_000))
+X[0] = rng.normal(0, 0.1, 20_000)
+for k in range(len(t) - 1):
+    X[k + 1] = X[k] + (X[k] - X[k] ** 3) * dt + sigma * rng.normal(0, np.sqrt(dt), 20_000)
+
+density_map = LinearSegmentedColormap.from_list("density", ["white", BLUE])
+fig, (ax, ax_h) = plt.subplots(1, 2, figsize=(9, 4.2), sharey=True,
+                               gridspec_kw={"width_ratios": [4, 1], "wspace": 0.03})
+ax.imshow(p.T, extent=(0, T, -2.2, 2.2), origin="lower", aspect="auto",
+          cmap=density_map, vmin=0, vmax=1.0, alpha=0.85)
+ax.plot(t, X[:, :6], color=INK, lw=0.6, alpha=0.7)
+ax.set(xlabel="$t$", ylabel="$X_t$", xlim=(0, T), ylim=(-2.2, 2.2))
+ax_h.hist(X[-1], bins=60, density=True, orientation="horizontal", color=GREY, alpha=0.8)
+ax_h.plot(p[-1], x, color=BLUE, lw=1.8)
+ax_h.set_xticks([])
+ax_h.spines["bottom"].set_visible(False)
+ax_h.tick_params(left=False)
+plt.show()
+```
+
+### Stationary distributions
+
+In @fig-fokker-planck the density soon stops changing, although every single path keeps moving. Such a limit solves @eq-fp with $\partial p / \partial t = 0$, and with constant noise we can write it down [@pavliotis2014].
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Stationary density
+
+Let $dX_t = -V'(X_t) \, dt + \sigma \, dW_t$ with a smooth function $V$ and a constant $\sigma > 0$, and suppose that $e^{-2V(x)/\sigma^2}$ has a finite integral. Then
+
+$$
+p_\infty(x) = \frac{1}{Z} \, e^{-2 V(x) / \sigma^2}, \qquad Z = \int e^{-2 V(y) / \sigma^2} \, dy ,
+$$
+
+is a stationary solution of the Fokker-Planck equation.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+With $\mu = -V'$, the right-hand side of @eq-fp is the derivative of $V' p + \frac{1}{2} \sigma^2 p'$. For $p_\infty$ we have $p_\infty' = -\frac{2}{\sigma^2} V' p_\infty$, so this expression is zero everywhere, and so is its derivative.
+:::
+
+The function $V$ is a landscape and the drift points downhill, so the process spends most of its time in the valleys. More noise makes the density flatter. Two examples we have already met:
+
+-   **Ornstein-Uhlenbeck:** $V(x) = \frac{\theta}{2} (x - \bar{x})^2$ gives the normal distribution $\mathcal{N}\bigl(\bar{x}, \sigma^2 / (2\theta)\bigr)$, the same limit as in @fig-ou.
+-   **Double well:** $V(x) = \frac{x^4}{4} - \frac{x^2}{2}$ has valleys at $-1$ and $1$, which gives the two peaks in @fig-fokker-planck.
+
+The Fokker-Planck equation is also used in machine learning: it explains how an SDE can be run backwards in time, which is the idea behind diffusion models. A [later blog post](../03-06-2025_diffusion-models/index.qmd) will cover this.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

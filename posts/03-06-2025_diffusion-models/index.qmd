@@ -1,0 +1,146 @@
+---
+draft: true
+title: "Diffusion Models as Stochastic Differential Equations"
+categories:
+  - Machine Learning
+author: "Jan Schlegel"
+date: "2025-06-03"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+number-sections: true
+execute:
+  echo: false
+fig-dpi: 150
+fig-format: png
+jupyter: python3
+bibliography: references.bib
+---
+
+```{python}
+#| output: false
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
+
+plt.rcParams.update({
+    "figure.dpi": 150,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.edgecolor": INK,
+    "axes.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
+})
+```
+
+Diffusion models [@sohldickstein2015; @ho2020], which generate images, can be described by two SDEs [@song2021]. The first one destroys the data. Starting from a training image, an Ornstein-Uhlenbeck type process adds noise until nothing but a normal distribution is left. The second one runs this process backwards and turns noise into new images. The Fokker-Planck equation tells us what the second SDE has to be.
+
+This post builds on my [introduction to stochastic differential equations](../03-04-2025_intro_to_sde/index.qmd), which covers Brownian motion, SDEs and the Fokker-Planck equation. The last one is the tool we need here. If $dX_t = \mu(t, X_t) \, dt + \sigma(t, X_t) \, dW_t$, then the density $p(t, x)$ of $X_t$ satisfies
+
+$$
+\frac{\partial p}{\partial t} = - \frac{\partial}{\partial x} \bigl[ \mu(t, x) \, p \bigr] + \frac{1}{2} \frac{\partial^2}{\partial x^2} \bigl[ \sigma^2(t, x) \, p \bigr] .
+$$ {#eq-fp}
+
+## Reversing an SDE
+
+The following result is due to @anderson1982. @haussmann1986 give precise conditions under which it holds.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Reversing an SDE
+
+Let $dX_t = \mu(t, X_t) \, dt + \sigma(t) \, dW_t$ on $[0, T]$ have a smooth, positive density $p(t, x)$. Then the reversed density $q(s, x) = p(T - s, x)$ solves the Fokker-Planck equation of
+
+$$
+dY_s = \Bigl( -\mu(t, Y_s) + \sigma^2(t) \, \partial_x \log p(t, Y_s) \Bigr) ds + \sigma(t) \, dW_s ,
+$$
+
+where $t = T - s$. So if that equation has only one solution and $Y_0$ has density $p(T, \cdot)$, then $Y_s$ has the same distribution as $X_{T - s}$ for every $s$.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Since $q(s, x) = p(T - s, x)$, its time derivative is minus that of $p$. By @eq-fp, with all coefficients taken at time $t = T - s$,
+
+$$
+\frac{\partial q}{\partial s} = \frac{\partial}{\partial x} [\mu q] - \frac{\sigma^2}{2} \frac{\partial^2 q}{\partial x^2} .
+$$
+
+The last term has the wrong sign for a Fokker-Planck equation. Split it into $-\sigma^2 \, \partial_x^2 q + \frac{\sigma^2}{2} \, \partial_x^2 q$ and use $\partial_x q = q \, \partial_x \log q$:
+
+$$
+\frac{\partial q}{\partial s} = - \frac{\partial}{\partial x} \Bigl[ \bigl( -\mu + \sigma^2 \, \partial_x \log q \bigr) q \Bigr] + \frac{\sigma^2}{2} \frac{\partial^2 q}{\partial x^2} .
+$$
+
+This is the Fokker-Planck equation of the SDE for $Y$.
+:::
+
+## The score
+
+Everything in the reversed equation is known except $\partial_x \log p$, or the gradient $\nabla \log p$ in higher dimensions. It is called the **score** and points towards regions where data is more likely. Diffusion models train a neural network to approximate it. To generate an image, they draw pure noise and solve the reversed SDE numerically, for example with the Euler-Maruyama method. @fig-diffusion shows both directions for a simple data set in two dimensions.
+
+```{python}
+#| label: fig-diffusion
+#| fig-cap: "Top: points on a spiral are turned into noise by $d\\mathbf{X}_t = -\\mathbf{X}_t \\, dt + \\sqrt{2} \\, d\\mathbf{W}_t$. Bottom, read from right to left: fresh noise is turned into a spiral by the reversed SDE. The score is known exactly in this example, so no neural network is needed."
+
+rng = np.random.default_rng(5)
+n_points, T = 2500, 3.0
+angle = np.sqrt(np.linspace(0.03, 1, 150)) * 3.5 * np.pi
+centres = 1.7 * np.c_[np.cos(angle), np.sin(angle)] * (angle / angle.max())[:, None]
+data_sd = 0.04
+
+
+def variance(t):
+    return 1 - np.exp(-2 * t) + data_sd**2 * np.exp(-2 * t)
+
+
+def score(x, t):
+    diff = np.exp(-t) * centres[None] - x[:, None]
+    log_w = -(diff**2).sum(-1) / (2 * variance(t))
+    w = np.exp(log_w - log_w.max(1, keepdims=True))
+    w /= w.sum(1, keepdims=True)
+    return (w[..., None] * diff).sum(1) / variance(t)
+
+
+shown = [0, 0.05, 0.3, T]
+data = centres[rng.integers(len(centres), size=n_points)]
+forward = [np.exp(-t) * data + np.sqrt(variance(t)) * rng.normal(size=data.shape)
+           for t in shown]
+
+# reversed SDE, with smaller steps close to the data
+grid = np.unique(np.r_[np.geomspace(T, 5e-4, 350), shown])[::-1]
+Y = rng.normal(size=data.shape)
+backward = {T: Y.copy()}
+for t, t_next in zip(grid[:-1], grid[1:]):
+    h = t - t_next
+    Y = Y + (Y + 2 * score(Y, t)) * h + np.sqrt(2 * h) * rng.normal(size=Y.shape)
+    if t_next in shown:
+        backward[t_next] = Y.copy()
+
+fig, axes = plt.subplots(2, 4, figsize=(9, 4.9), sharex=True, sharey=True,
+                         gridspec_kw={"wspace": 0.04, "hspace": 0.04})
+for j, t in enumerate(shown):
+    axes[0, j].scatter(*forward[j].T, s=1.6, color=BLUE, alpha=0.5, lw=0)
+    axes[1, j].scatter(*backward[t].T, s=1.6, color=RED, alpha=0.5, lw=0)
+    axes[0, j].set_title(f"$t = {t:g}$")
+for ax in axes.flat:
+    ax.set(xlim=(-3, 3), ylim=(-3, 3), aspect="equal", xticks=[], yticks=[])
+    ax.spines[:].set_visible(False)
+axes[0, 0].set_ylabel(r"data $\rightarrow$ noise", color=BLUE)
+axes[1, 0].set_ylabel(r"data $\leftarrow$ noise", color=RED)
+plt.show()
+```
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
