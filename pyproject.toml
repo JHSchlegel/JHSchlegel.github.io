@@ -1,0 +1,22 @@
+[project]
+name = "jhschlegel-github-io"
+version = "0.1.0"
+description = "Python environment for the executed code in the website's blog posts"
+requires-python = ">=3.10"
+dependencies = [
+    "ipykernel",
+    "jupyter",
+    "matplotlib",
+    "nbclient",
+    "nbformat",
+    "numpy",
+    "pandas",
+    "plotnine",
+    "pyyaml",
+    "scipy",
+    "seaborn",
+    "statsmodels",
+]
+
+[tool.uv]
+package = false

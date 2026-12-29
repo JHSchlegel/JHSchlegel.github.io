@@ -45,33 +45,15 @@ We use an equally weighted portfolio of ten large-cap stocks (identical to those
 
 The return data shows that most factors and stocks have means close to zero, with the median larger than the mean in most cases. The mean absolute deviation (MAD) is considerably smaller than the standard deviation, indicating the presence of outliers. Most returns are left-skewed with leptokurtic behavior, and all return distributions reject the assumption of normality based on Jarque-Bera statistics.
 
-```{r}
-#| echo: false
-#| fig-cap: "ACF Plots of the Fama-French-Carhart Factors"
-#| label: fig-acf-factors
-
-knitr::include_graphics("img/ACF_Plots_Factors.jpg")
-```
+![ACF Plots of the Fama-French-Carhart Factors](img/ACF_Plots_Factors.jpg){#fig-acf-factors}
 
 @fig-acf-factors shows autocorrelation function (ACF) plots for the factors. The factors exhibit stronger autocorrelation in absolute returns than in the returns themselves, justifying the use of volatility models.
 
-```{r}
-#| echo: false
-#| fig-cap: "Chi-Square Q-Q Plots of the Stock and Factor Returns"
-#| label: fig-md-chisq-plots
-
-knitr::include_graphics("img/MD_Chisq_Plot.jpg")
-```
+![Chi-Square Q-Q Plots of the Stock and Factor Returns](img/MD_Chisq_Plot.jpg){#fig-md-chisq-plots}
 
 @fig-md-chisq-plots shows Q-Q plots of the robust squared Mahalanobis distances against $\chi^2$ distributions. The non-linear relationship indicates large multivariate outliers and multivariate non-normality.
 
-```{r}
-#| echo: false
-#| fig-cap: "Portfolio Returns"
-#| label: fig-pf-plots
-
-knitr::include_graphics("img/PF_plots.jpg")
-```
+![Portfolio Returns](img/PF_plots.jpg){#fig-pf-plots}
 
 @fig-pf-plots demonstrates blatant volatility clustering (Panel A) and that the portfolio returns are not normally distributed (Panel B).
 
@@ -135,13 +117,7 @@ This reduces dimensionality by modeling only four factors instead of all portfol
 
 <img src="img/carhart_params.png" width="100%">
 
-```{r}
-#| echo: false
-#| fig-cap: "Chi-Square Q-Q Plot of the Carhart OLS Residuals"
-#| label: fig-md-chisq-plot-OLS
-
-knitr::include_graphics("img/MD_Chisq_Plot_OLS.jpg")
-```
+![Chi-Square Q-Q Plot of the Carhart OLS Residuals](img/MD_Chisq_Plot_OLS.jpg){#fig-md-chisq-plot-OLS}
 
 @fig-md-chisq-plot-OLS confirms the non-normality of OLS residuals, with the Q-Q plot showing clear deviations from the $\chi^2$ reference line.
 

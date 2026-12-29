@@ -10,8 +10,6 @@ project:
 
 execute:
   freeze: auto
-  jupyter:
-    python: /home/janhsc/Documents/projects/JHSchlegel.github.io/.venv/bin/python
 
 website:
   title: "Jan Schlegel"
@@ -55,6 +53,10 @@ format:
       light: [cosmo, theme-light.scss]
       dark:  [cosmo, theme-dark.scss]
     css: custom.css
+    # Pin MathJax 3: newer Quarto versions default to MathJax 4, which changes the math font.
+    html-math-method:
+      method: mathjax
+      url: "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js"
     toc: false
     fontsize: 1rem
     grid:
@@ -66,3 +68,4 @@ format:
     include-after-body:
       - theme-icon.js
       - lightbox.js
+      - math-fit.js
