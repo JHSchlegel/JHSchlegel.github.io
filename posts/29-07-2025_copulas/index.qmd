@@ -21,7 +21,7 @@ jupyter: python3
 bibliography: references.bib
 ---
 
-![](img/copula_theory_thumbnail.png)
+![](img/copula_marginals_and_dependence.webp){fig-alt="Scatter plot of two dependent variables, with a skewed distribution along the top and a normal distribution along the side"}
 
 ```{python}
 #| echo: false
