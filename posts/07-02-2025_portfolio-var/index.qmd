@@ -20,7 +20,7 @@ format:
     fig-height: 6
 ---
 
-![Value at Risk (VaR) is a crucial metric in modern financial risk management](img/var_visualization.png)
+![Simulated daily returns and the 5% Value at Risk (VaR), drawn as a negative return (red line). The dots mark days when the loss exceeded the VaR.](img/var_returns_and_breaches.webp){fig-alt="Bars of simulated daily returns with a red Value at Risk line below them, dots on the days that break through it, and the distribution of the returns on the right"}
 
 ## Introduction
 

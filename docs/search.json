@@ -452,7 +452,7 @@
     "href": "posts/07-02-2025_portfolio-var/index.html",
     "title": "Comparing Univariate and Multivariate Models for Value at Risk Forecasting",
     "section": "",
-    "text": "Value at Risk (VaR) is a crucial metric in modern financial risk management"
+    "text": "Simulated daily returns and the 5% Value at Risk (VaR), drawn as a negative return (red line). The dots mark days when the loss exceeded the VaR."
   },
   {
     "objectID": "posts/07-02-2025_portfolio-var/index.html#introduction",
