@@ -2,10 +2,10 @@
 pagetitle: "Blog"
 listing:
   contents: posts          # your existing posts/ folder of .qmd files
-  sort: "date desc"
+  sort: "order"            # hand-picked order: the `order` number in each post
   type: grid               # cover-image cards, like the prototype
   categories: true
-  sort-ui: false
+  sort-ui: [date]          # lets readers sort by date instead
   filter-ui: true
   fields: [image, date, title, categories, description]
   grid-columns: 2

@@ -91,7 +91,7 @@ ul.task-list li input[type="checkbox"] {
     }
 
     const options = {
-      valueNames: ['listing-image','listing-date','listing-title','listing-categories','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
+      valueNames: ['listing-image','listing-date','listing-title','listing-categories','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] }],
       
       searchColumns: ["listing-title","listing-author","listing-date","listing-image","listing-description","listing-categories"],
     };
@@ -375,13 +375,26 @@ ul.task-list li input[type="checkbox"] {
 
 <div class="quarto-listing quarto-listing-container-grid" id="listing-listing">
 <div class="listing-actions-group">
+   <div class="input-group input-group-sm quarto-listing-sort">
+    <span class="input-group-text"><i class="bi bi-sort-down"></i></span>
+    <select id="listing-listing-sort" class="form-select" aria-label="Order By" onchange="window['quarto-listings']['listing-listing'].sort(this.options[this.selectedIndex].value, { order: this.options[this.selectedIndex].getAttribute('data-direction')})">
+      <option value="" disabled="" selected="" hidden="">Order By</option>
+      <option value="index" data-direction="asc">Default</option>
+      <option value="listing-date-sort" data-direction="asc">
+        Date - Oldest
+      </option>
+      <option value="listing-date-sort" data-direction="desc">
+        Date - Newest
+      </option>
+    </select>
+  </div>
     <div class="input-group input-group-sm quarto-listing-filter">
       <span class="input-group-text"><i class="bi bi-search"></i></span>
       <input type="text" class="search form-control" placeholder="Filter">
     </div>
 </div>
 <div class="list grid quarto-listing-cols-2">
-<div class="g-col-1" data-index="0" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eSUyQ0RpZmZ1c2lvbiUyME1vZGVscw==" data-listing-date-sort="1794697200000" data-listing-file-modified-sort="1798580895000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4157">
+<div class="g-col-1" data-index="0" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eSUyQ0RpZmZ1c2lvbiUyME1vZGVscw==" data-listing-date-sort="1794697200000" data-listing-file-modified-sort="1798582061054" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4157">
 <a href="./posts/15-11-2026_mechinterp-diffusion/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -413,7 +426,35 @@ Nov 15, 2026
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDQ2xpbWF0ZSUyQ0RpZmZ1c2lvbiUyME1vZGVscw==" data-listing-date-sort="1783029600000" data-listing-file-modified-sort="1798580895000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3631">
+<div class="g-col-1" data-index="1" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1743631200000" data-listing-file-modified-sort="1798582061055" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="44" data-listing-word-count-sort="8614">
+<a href="./posts/03-04-2025_intro_to_sde/index.html" class="quarto-grid-link no-external-icon">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./posts/03-04-2025_intro_to_sde/thumbnail-brownian.webp" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+An Introduction to Stochastic Differential Equations
+</h5>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('UXVhbnRpdGF0aXZlJTIwRmluYW5jZQ=='); return false;">Quantitative Finance</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('U3RhdGlzdGljcw=='); return false;">Statistics</div>
+
+</div>
+<div class="card-text listing-description">
+<p>From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time.</p>
+</div>
+<div class="card-attribution card-text-small end">
+<div class="listing-date">
+Apr 3, 2025
+</div>
+</div>
+</div>
+</div></a>
+</div>
+<div class="g-col-1" data-index="2" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDQ2xpbWF0ZSUyQ0RpZmZ1c2lvbiUyME1vZGVscw==" data-listing-date-sort="1783029600000" data-listing-file-modified-sort="1798582061055" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3631">
 <a href="./posts/03-07-2026_climate-downscaling/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -445,97 +486,61 @@ Jul 3, 2026
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5n" data-listing-date-sort="1773183600000" data-listing-file-modified-sort="1798580895000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2291">
-<a href="./posts/11-03-2026_cf-tiny-subspaces/index.html" class="quarto-grid-link no-external-icon">
+<div class="g-col-1" data-index="3" data-categories="U3BvcnRzJTIwQW5hbHl0aWNz" data-listing-date-sort="1768518000000" data-listing-file-modified-sort="1798582061056" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2151">
+<a href="./posts/16-01-2026_soccer-analytics/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./posts/11-03-2026_cf-tiny-subspaces/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
+<img loading="lazy" src="./posts/16-01-2026_soccer-analytics/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-Does Catastrophic Forgetting Happen in Tiny Subspaces?
+Data-Driven Tactics: Analyzing Spain’s Playing Style in Euro 2024 Qualifiers
 </h5>
 <div class="listing-categories">
 
-<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
+<div class="listing-category" onclick="window.quartoListingCategory('U3BvcnRzJTIwQW5hbHl0aWNz'); return false;">Sports Analytics</div>
 
 </div>
 <div class="card-text listing-description">
-<p>Catastrophic forgetting appears to live in the same low-curvature bulk subspace where ordinary learning happens, tested on Permuted MNIST and Split-CIFAR.</p>
+<p>Passing networks, offside patterns, and defensive lines: what event and tracking data reveal about Spain’s Tiki-Taka in the Euro 2024 qualifiers.</p>
 </div>
 <div class="card-attribution card-text-small end">
 <div class="listing-date">
-Mar 11, 2026
+Jan 16, 2026
 </div>
 </div>
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="3" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eQ==" data-listing-date-sort="1771282800000" data-listing-file-modified-sort="1798580895000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2139">
-<a href="./posts/17-02-2026_ml4hc-pneumonia/index.html" class="quarto-grid-link no-external-icon">
+<div class="g-col-1" data-index="4" data-categories="U3RhdGlzdGljcyUyQ01hY2hpbmUlMjBMZWFybmluZw==" data-listing-date-sort="1769727600000" data-listing-file-modified-sort="1798582170663" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6590">
+<a href="./posts/30-01-2026_proper-scoring-rules/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./posts/17-02-2026_ml4hc-pneumonia/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
+<img loading="lazy" src="./posts/30-01-2026_proper-scoring-rules/thumbnail-forecast.webp" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-Detecting Pneumonia from Chest X-Rays: CNNs, Integrated Gradients, and Grad-CAM
+A Primer on Proper Scoring Rules
 </h5>
 <div class="listing-categories">
 
-<div class="listing-category" onclick="window.quartoListingCategory('SGVhbHRoY2FyZSUyMEFJ'); return false;">Healthcare AI</div>
+<div class="listing-category" onclick="window.quartoListingCategory('U3RhdGlzdGljcw=='); return false;">Statistics</div>
 
 <div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
 
-<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('SW50ZXJwcmV0YWJpbGl0eQ=='); return false;">Interpretability</div>
-
 </div>
 <div class="card-text listing-description">
-<p>A ResNet-50 classifies chest X-rays for pneumonia, while Integrated Gradients and Grad-CAM show it attends to clinically sensible lung regions.</p>
+<p>Proper scoring rules measure how good a probabilistic forecast is. This post covers the main ones and uses them to compare forecasts on real data and to train a model.</p>
 </div>
 <div class="card-attribution card-text-small end">
 <div class="listing-date">
-Feb 17, 2026
+Jan 30, 2026
 </div>
 </div>
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="4" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5n" data-listing-date-sort="1771196400000" data-listing-file-modified-sort="1798580895000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2469">
-<a href="./posts/16-02-2026_ml4hc-ecg/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/16-02-2026_ml4hc-ecg/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Detecting Heart Attacks from ECGs: Classical ML, Deep Learning, and Representation Learning
-</h5>
-<div class="listing-categories">
-
-<div class="listing-category" onclick="window.quartoListingCategory('SGVhbHRoY2FyZSUyMEFJ'); return false;">Healthcare AI</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
-
-</div>
-<div class="card-text listing-description">
-<p>From logistic regression to transformers on ECG signals: how far feature engineering closes the gap to deep learning, and whether contrastive embeddings transfer.</p>
-</div>
-<div class="card-attribution card-text-small end">
-<div class="listing-date">
-Feb 16, 2026
-</div>
-</div>
-</div>
-</div></a>
-</div>
-<div class="g-col-1" data-index="5" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eQ==" data-listing-date-sort="1771110000000" data-listing-file-modified-sort="1798581027918" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2350">
+<div class="g-col-1" data-index="5" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eQ==" data-listing-date-sort="1771110000000" data-listing-file-modified-sort="1798582061057" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2350">
 <a href="./posts/15-02-2026_ml4hc-heart-disease/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -567,89 +572,7 @@ Feb 15, 2026
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="6" data-categories="U3RhdGlzdGljcyUyQ01hY2hpbmUlMjBMZWFybmluZw==" data-listing-date-sort="1769727600000" data-listing-file-modified-sort="1798580820000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4459">
-<a href="./posts/30-01-2026_proper-scoring-rules/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/30-01-2026_proper-scoring-rules/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-A Theoretical Primer on Proper Scoring Rules
-</h5>
-<div class="listing-categories">
-
-<div class="listing-category" onclick="window.quartoListingCategory('U3RhdGlzdGljcw=='); return false;">Statistics</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
-
-</div>
-<div class="card-text listing-description">
-<p>We examine the application of proper scoring rules in evaluating probabilistic forecasts. These rules provide a rigorous framework for assessing the quality of probabilistic…</p>
-</div>
-<div class="card-attribution card-text-small end">
-<div class="listing-date">
-Jan 30, 2026
-</div>
-</div>
-</div>
-</div></a>
-</div>
-<div class="g-col-1" data-index="7" data-categories="U3BvcnRzJTIwQW5hbHl0aWNz" data-listing-date-sort="1768518000000" data-listing-file-modified-sort="1798574946000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2151">
-<a href="./posts/16-01-2026_soccer-analytics/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/16-01-2026_soccer-analytics/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Data-Driven Tactics: Analyzing Spain’s Playing Style in Euro 2024 Qualifiers
-</h5>
-<div class="listing-categories">
-
-<div class="listing-category" onclick="window.quartoListingCategory('U3BvcnRzJTIwQW5hbHl0aWNz'); return false;">Sports Analytics</div>
-
-</div>
-<div class="card-text listing-description">
-<p>Passing networks, offside patterns, and defensive lines: what event and tracking data reveal about Spain’s Tiki-Taka in the Euro 2024 qualifiers.</p>
-</div>
-<div class="card-attribution card-text-small end">
-<div class="listing-date">
-Jan 16, 2026
-</div>
-</div>
-</div>
-</div></a>
-</div>
-<div class="g-col-1" data-index="8" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1763852400000" data-listing-file-modified-sort="1798580927000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3529">
-<a href="./posts/23-11-2025_covariance-shrinkage/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="./posts/23-11-2025_covariance-shrinkage/thumbnail-shrinkage.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
-<div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Honey, I Shrunk the Covariance Matrix
-</h5>
-<div class="listing-categories">
-
-<div class="listing-category" onclick="window.quartoListingCategory('UXVhbnRpdGF0aXZlJTIwRmluYW5jZQ=='); return false;">Quantitative Finance</div>
-
-<div class="listing-category" onclick="window.quartoListingCategory('U3RhdGlzdGljcw=='); return false;">Statistics</div>
-
-</div>
-<div class="card-text listing-description">
-<p>Why the sample covariance matrix fails when there are many variables, and how shrinkage repairs it.</p>
-</div>
-<div class="card-attribution card-text-small end">
-<div class="listing-date">
-Nov 23, 2025
-</div>
-</div>
-</div>
-</div></a>
-</div>
-<div class="g-col-1" data-index="9" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1753740000000" data-listing-file-modified-sort="1798580820000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="32" data-listing-word-count-sort="6208">
+<div class="g-col-1" data-index="6" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1753740000000" data-listing-file-modified-sort="1798582061057" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="32" data-listing-word-count-sort="6208">
 <a href="./posts/29-07-2025_copulas/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -677,15 +600,45 @@ Jul 29, 2025
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="10" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1743631200000" data-listing-file-modified-sort="1798580820000" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="44" data-listing-word-count-sort="8614">
-<a href="./posts/03-04-2025_intro_to_sde/index.html" class="quarto-grid-link no-external-icon">
+<div class="g-col-1" data-index="7" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5n" data-listing-date-sort="1771196400000" data-listing-file-modified-sort="1798582061057" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2469">
+<a href="./posts/16-02-2026_ml4hc-ecg/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./posts/03-04-2025_intro_to_sde/thumbnail-brownian.webp" class="thumbnail-image card-img" style="height: 150px;">
+<img loading="lazy" src="./posts/16-02-2026_ml4hc-ecg/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
-An Introduction to Stochastic Differential Equations
+Detecting Heart Attacks from ECGs: Classical ML, Deep Learning, and Representation Learning
+</h5>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('SGVhbHRoY2FyZSUyMEFJ'); return false;">Healthcare AI</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
+
+</div>
+<div class="card-text listing-description">
+<p>From logistic regression to transformers on ECG signals: how far feature engineering closes the gap to deep learning, and whether contrastive embeddings transfer.</p>
+</div>
+<div class="card-attribution card-text-small end">
+<div class="listing-date">
+Feb 16, 2026
+</div>
+</div>
+</div>
+</div></a>
+</div>
+<div class="g-col-1" data-index="8" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1763852400000" data-listing-file-modified-sort="1798582061058" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3529">
+<a href="./posts/23-11-2025_covariance-shrinkage/index.html" class="quarto-grid-link no-external-icon">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./posts/23-11-2025_covariance-shrinkage/thumbnail-shrinkage.webp" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Honey, I Shrunk the Covariance Matrix
 </h5>
 <div class="listing-categories">
 
@@ -695,17 +648,45 @@ An Introduction to Stochastic Differential Equations
 
 </div>
 <div class="card-text listing-description">
-<p>From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time.</p>
+<p>Why the sample covariance matrix fails when there are many variables, and how shrinkage repairs it.</p>
 </div>
 <div class="card-attribution card-text-small end">
 <div class="listing-date">
-Apr 3, 2025
+Nov 23, 2025
 </div>
 </div>
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="11" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1738882800000" data-listing-file-modified-sort="1798581294638" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2147">
+<div class="g-col-1" data-index="9" data-categories="TWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5n" data-listing-date-sort="1773183600000" data-listing-file-modified-sort="1798582061058" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="12" data-listing-word-count-sort="2291">
+<a href="./posts/11-03-2026_cf-tiny-subspaces/index.html" class="quarto-grid-link no-external-icon">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./posts/11-03-2026_cf-tiny-subspaces/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Does Catastrophic Forgetting Happen in Tiny Subspaces?
+</h5>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
+
+</div>
+<div class="card-text listing-description">
+<p>Catastrophic forgetting appears to live in the same low-curvature bulk subspace where ordinary learning happens, tested on Permuted MNIST and Split-CIFAR.</p>
+</div>
+<div class="card-attribution card-text-small end">
+<div class="listing-date">
+Mar 11, 2026
+</div>
+</div>
+</div>
+</div></a>
+</div>
+<div class="g-col-1" data-index="10" data-categories="UXVhbnRpdGF0aXZlJTIwRmluYW5jZSUyQ1N0YXRpc3RpY3M=" data-listing-date-sort="1738882800000" data-listing-file-modified-sort="1798582061058" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2147">
 <a href="./posts/07-02-2025_portfolio-var/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -728,6 +709,38 @@ Comparing Univariate and Multivariate Models for Value at Risk Forecasting
 <div class="card-attribution card-text-small end">
 <div class="listing-date">
 Feb 7, 2025
+</div>
+</div>
+</div>
+</div></a>
+</div>
+<div class="g-col-1" data-index="11" data-categories="SGVhbHRoY2FyZSUyMEFJJTJDTWFjaGluZSUyMExlYXJuaW5nJTJDRGVlcCUyMExlYXJuaW5nJTJDSW50ZXJwcmV0YWJpbGl0eQ==" data-listing-date-sort="1771282800000" data-listing-file-modified-sort="1798582061059" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="11" data-listing-word-count-sort="2139">
+<a href="./posts/17-02-2026_ml4hc-pneumonia/index.html" class="quarto-grid-link no-external-icon">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./posts/17-02-2026_ml4hc-pneumonia/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Detecting Pneumonia from Chest X-Rays: CNNs, Integrated Gradients, and Grad-CAM
+</h5>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('SGVhbHRoY2FyZSUyMEFJ'); return false;">Healthcare AI</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('TWFjaGluZSUyMExlYXJuaW5n'); return false;">Machine Learning</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('RGVlcCUyMExlYXJuaW5n'); return false;">Deep Learning</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('SW50ZXJwcmV0YWJpbGl0eQ=='); return false;">Interpretability</div>
+
+</div>
+<div class="card-text listing-description">
+<p>A ResNet-50 classifies chest X-rays for pneumonia, while Integrated Gradients and Grad-CAM show it attends to clinically sensible lung regions.</p>
+</div>
+<div class="card-attribution card-text-small end">
+<div class="listing-date">
+Feb 17, 2026
 </div>
 </div>
 </div>

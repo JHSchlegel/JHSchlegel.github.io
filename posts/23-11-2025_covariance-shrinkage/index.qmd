@@ -8,6 +8,7 @@ description: "Why the sample covariance matrix fails when there are many variabl
 abstract: "With many variables and limited data, the sample covariance matrix is mostly noise. This post shows what goes wrong with its eigenvalues and how linear and nonlinear shrinkage correct them."
 author: "Jan Schlegel"
 date: "2025-11-23"
+order: 90
 bibliography: references.bib
 format:
   html:

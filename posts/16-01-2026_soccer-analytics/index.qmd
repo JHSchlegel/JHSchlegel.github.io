@@ -7,6 +7,7 @@ description: "Passing networks, offside patterns, and defensive lines: what even
 abstract: "We examine Spain's characteristic 'Tiki-Taka' playing style through multiple analytical lenses: offside patterns, passing networks, set-piece execution, formation dynamics, and defensive line positioning. Our analysis reveals how Spain maintains possession through short passing sequences involving defenders, utilizes full pitch width when in possession, and employs a high defensive line that reflects their controlling philosophy. We also identify tactical vulnerabilities, particularly Spain's susceptibility to offsides and counter-attacks, providing actionable insights for opposition teams."
 author: "Jan Schlegel"
 date: "2026-01-16"
+order: 40
 format:
   html:
     code-fold: true

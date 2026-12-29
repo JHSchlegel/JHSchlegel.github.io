@@ -10,6 +10,7 @@ description: "Stochastic MLPs trained with the energy score and a slimmed-down C
 abstract: "Global climate models are too coarse for local decisions, and dynamical downscaling with regional climate models is expensive. We study two generative statistical downscaling approaches, a two-stage stochastic MLP called Coarse-from-Super trained with the energy score, and a lightweight version of the Corrector Diffusion (CorrDiff) model, and ask how well their learned mappings transfer to a global climate model held out from training. Across precipitation and temperature, both generative methods clearly beat a deterministic baseline in energy score while matching it in mean squared error. The learned mappings transfer surprisingly well to the unseen GCM and to the end of the century, and the simple stochastic MLP keeps up with the diffusion model at a fraction of the cost."
 author: "Jan Schlegel"
 date: "2026-07-03"
+order: 30
 bibliography: references.bib
 format:
   html:

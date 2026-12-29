@@ -9,7 +9,7 @@
 <meta name="author" content="Jan Schlegel">
 <meta name="dcterms.date" content="2026-01-30">
 
-<title>A Theoretical Primer on Proper Scoring Rules – Jan Schlegel</title>
+<title>A Primer on Proper Scoring Rules – Jan Schlegel</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -27,6 +27,41 @@ ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 /* CSS for citations */
 div.csl-bib-body { }
@@ -369,7 +404,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default page-columns page-full">
   <div class="quarto-title-banner page-columns page-full">
     <div class="quarto-title column-body">
-      <h1 class="title">A Theoretical Primer on Proper Scoring Rules</h1>
+      <h1 class="title">A Primer on Proper Scoring Rules</h1>
                                 <div class="quarto-categories">
                 <div class="quarto-category">Statistics</div>
                 <div class="quarto-category">Machine Learning</div>
@@ -400,7 +435,7 @@ window.Quarto = {
   <div>
     <div class="abstract">
       <div class="block-title">Abstract</div>
-      We examine the application of proper scoring rules in evaluating probabilistic forecasts. These rules provide a rigorous framework for assessing the quality of probabilistic predictions, ensuring that forecasters are incentivized to provide accurate and well-calibrated probabilities. Our focus lies on the Continuous Ranked Probability Score (CRPS) and its multivariate generalizations.
+      Proper scoring rules measure how good a probabilistic forecast is. This post covers the main ones and uses them to compare forecasts on real data and to train a model.
     </div>
   </div>
   
@@ -419,7 +454,13 @@ window.Quarto = {
   <li><a href="#univariate-and-categorical-scoring-rules" id="toc-univariate-and-categorical-scoring-rules" class="nav-link" data-scroll-target="#univariate-and-categorical-scoring-rules"><span class="header-section-number">2.2</span> Univariate and Categorical Scoring Rules</a></li>
   <li><a href="#multivariate-scoring-rules" id="toc-multivariate-scoring-rules" class="nav-link" data-scroll-target="#multivariate-scoring-rules"><span class="header-section-number">2.3</span> Multivariate Scoring Rules</a></li>
   </ul></li>
-  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">3</span> References</a></li>
+  <li><a href="#scoring-rules-in-practice" id="toc-scoring-rules-in-practice" class="nav-link" data-scroll-target="#scoring-rules-in-practice"><span class="header-section-number">3</span> Scoring Rules in Practice</a>
+  <ul class="collapse">
+  <li><a href="#evaluating-forecasts" id="toc-evaluating-forecasts" class="nav-link" data-scroll-target="#evaluating-forecasts"><span class="header-section-number">3.1</span> Evaluating Forecasts</a></li>
+  <li><a href="#taking-gradients-through-a-score" id="toc-taking-gradients-through-a-score" class="nav-link" data-scroll-target="#taking-gradients-through-a-score"><span class="header-section-number">3.2</span> Taking Gradients Through a Score</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">4</span> Conclusion</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references"><span class="header-section-number">5</span> References</a></li>
   </ul>
 </nav>
     </div>
@@ -431,19 +472,24 @@ window.Quarto = {
 
 
 
-<p><img src="image.png" class="img-fluid"></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="forecast_and_outcomes.webp" class="img-fluid figure-img" alt="Shaded forecast band over time with observed values as dots, some of them in red above the band, and the distribution of the observations on the right"></p>
+<figcaption>A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval. The curve on the right is the distribution of the observations.</figcaption>
+</figure>
+</div>
 <section id="introduction" class="level2" data-number="1">
 <h2 data-number="1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">1</span> Introduction</h2>
-<p>In many real-world decision problems — from reinsurance loss models to weather predictions — what matters is not a single point forecast but a full <em>probabilistic</em> forecast that quantifies the uncertainty around future outcomes. A probabilistic forecast issues a predictive distribution <span class="math inline">\(F\)</span> for a future quantity <span class="math inline">\(Y\)</span>, and the natural question becomes: <em>how do we evaluate such forecasts?</em></p>
+<p>In many real-world decision problems — from electricity demand to weather predictions — what matters is not a single point forecast but a full <em>probabilistic</em> forecast that quantifies the uncertainty around future outcomes. A probabilistic forecast issues a predictive distribution <span class="math inline">\(F\)</span> for a future quantity <span class="math inline">\(Y\)</span>, and the natural question becomes: <em>how do we evaluate such forecasts?</em></p>
 <p>Point forecasts are commonly assessed by the mean absolute error (MAE) or root mean squared error (RMSE). But these metrics are blind to the shape, spread, and calibration of a predictive distribution. A climate model that consistently underestimates extreme rainfall events may have a low RMSE but is clearly unfit for flood risk management. Conversely, a model that issues overly wide prediction intervals may be well-calibrated but uninformative.</p>
 <p><strong>Scoring rules</strong> provide a framework to address these problems. A scoring rule <span class="math inline">\(S(F, y)\)</span> assigns a numerical penalty to a forecast distribution <span class="math inline">\(F\)</span> when the outcome <span class="math inline">\(y\)</span> materializes. The key requirement for a <em>proper</em> scoring rule is that it incentivizes honesty: the forecaster’s expected score is optimized when the issued forecast <span class="math inline">\(F\)</span> coincides with the true data-generating distribution <span class="math inline">\(G\)</span>. This property is fundamental for principled forecast evaluation and comparison <span class="citation" data-cites="gneiting2007strictly winkler1996scoring">(<a href="#ref-gneiting2007strictly" role="doc-biblioref">Gneiting and Raftery 2007</a>; <a href="#ref-winkler1996scoring" role="doc-biblioref">Winkler et al. 1996</a>)</span>.</p>
-<p>In this post we develop the theory of proper scoring rules from the ground up, survey the most important examples — Brier Score, Logarithmic Score, CRPS, Energy Score, and Variogram Score — and discuss essential diagnostic tools: PIT histograms for calibration assessment and the Diebold-Mariano test for formal model comparison.</p>
+<p>In this post we develop the theory of proper scoring rules from the ground up, survey the most important examples — Brier Score, Logarithmic Score, CRPS, Energy Score, and Variogram Score — and then put them to use: first to compare forecasts on real data, and then to train a model by taking gradients through the score.</p>
 </section>
 <section id="proper-scoring-rules" class="level2" data-number="2">
 <h2 data-number="2" class="anchored" data-anchor-id="proper-scoring-rules"><span class="header-section-number">2</span> Proper Scoring Rules</h2>
 <section id="setup-and-core-definitions" class="level3" data-number="2.1">
 <h3 data-number="2.1" class="anchored" data-anchor-id="setup-and-core-definitions"><span class="header-section-number">2.1</span> Setup and Core Definitions</h3>
-<p>Let <span class="math inline">\((\Omega, \mathcal{F})\)</span> be a measurable space, where <span class="math inline">\(\Omega\)</span> is the sample space and <span class="math inline">\(\mathcal{F}\)</span> is a <span class="math inline">\(\sigma\)</span>-algebra of events. Let <span class="math inline">\(\mathcal{P}\)</span> be a class of probability distributions on this space. We write <span class="math inline">\(F,G \in \mathcal{P}\)</span> for distributions; when <span class="math inline">\(\Omega \subseteq \mathbb{R}\)</span>^d, d, <span class="math inline">\(F(z)\)</span> also denotes the CDF of <span class="math inline">\(F\)</span>, and <span class="math inline">\(f\)</span> denotes its density when one exists.</p>
+<p>Let <span class="math inline">\((\Omega, \mathcal{F})\)</span> be a measurable space, where <span class="math inline">\(\Omega\)</span> is the sample space and <span class="math inline">\(\mathcal{F}\)</span> is a <span class="math inline">\(\sigma\)</span>-algebra of events. Let <span class="math inline">\(\mathcal{P}\)</span> be a class of probability distributions on this space. We write <span class="math inline">\(F,G \in \mathcal{P}\)</span> for distributions; when <span class="math inline">\(\Omega \subseteq \mathbb{R}^d\)</span>, <span class="math inline">\(d \geq 1\)</span>, <span class="math inline">\(F(z)\)</span> also denotes the CDF of <span class="math inline">\(F\)</span>, and <span class="math inline">\(f\)</span> denotes its density when one exists.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -689,6 +735,167 @@ v(z)-v(z')=\int_{z'}^z w(t)\,dt
 -\frac{1}{m}\sum_{k=1}^{m}|x_i^{(k)}-x_j^{(k)}|^p\right)^2.
 \]</span></p>
 <p>In practice, the Energy and Variogram Scores are complementary: the former captures overall distributional accuracy, while the latter more directly probes dependence.</p>
+</section>
+</section>
+<section id="scoring-rules-in-practice" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="scoring-rules-in-practice"><span class="header-section-number">3</span> Scoring Rules in Practice</h2>
+<p>Proper scoring rules have two main uses: comparing forecasts, and training the models that produce them.</p>
+<section id="evaluating-forecasts" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="evaluating-forecasts"><span class="header-section-number">3.1</span> Evaluating Forecasts</h3>
+<p>Every few years the sea off the coast of Peru becomes unusually warm. This is <strong>El Niño</strong>, and it changes the weather in large parts of the world, so forecasts of the sea temperature are useful months ahead. We use the monthly averages from 1950 to 2010, published by NOAA and included in the Python package <code>statsmodels</code>, and compare three forecasts, each issued three months in advance:</p>
+<ul>
+<li><strong>Climatology</strong> ignores the current state of the sea. It is a normal distribution with the mean and standard deviation of the same calendar month in all past years.</li>
+<li><strong>Persistence</strong> starts from the climatological mean and adds a fraction of the current deviation from normal. The fraction and the standard deviation are estimated from past data.</li>
+<li><strong>Overconfident</strong> has the same mean as Persistence, but we cut its standard deviation in half.</li>
+</ul>
+<p>Each forecast only uses data that was available when it was issued. The first 30 years are kept for estimation, which leaves the 372 months from 1980 to 2010 for the evaluation.</p>
+<div id="cell-fig-nino" class="cell" data-execution_count="3">
+<div class="cell-output cell-output-display">
+<div id="fig-nino" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-nino-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-nino-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-nino-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Two forecasts of the sea temperature three months ahead, shown as the deviation from the climatological mean. The bands are 90% prediction intervals and the dots are the observations, in red where they fall outside. Both forecasts have the same mean (line). Over all 372 months, 88% of the observations fall inside the bands on the left, but only 58% on the right.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-nino" class="quarto-xref">Figure&nbsp;1</a> shows the years around the strong El Niño of 1997 and 1998. We now score all 372 forecasts and average. As a last column we add the threshold-weighted CRPS with weight <span class="math inline">\(w(z) = \mathbf{1}\{z \geq c\}\)</span>, where <span class="math inline">\(c\)</span> is one degree above the climatological mean. It only looks at how well a forecast handles the warm events.</p>
+<div class="cell" data-execution_count="4">
+<div id="tbl-nino" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="4">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-nino-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Average scores over 372 monthly forecasts. Lower is better in every column.
+</figcaption>
+<div aria-describedby="tbl-nino-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown" data-execution_count="4">
+<table class="cell caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Forecast</th>
+<th style="text-align: right;">RMSE</th>
+<th style="text-align: right;">LogS</th>
+<th style="text-align: right;">CRPS</th>
+<th style="text-align: right;">twCRPS</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Climatology</td>
+<td style="text-align: right;">1.202</td>
+<td style="text-align: right;">1.694</td>
+<td style="text-align: right;">0.623</td>
+<td style="text-align: right;">0.214</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Persistence</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">1.273</td>
+<td style="text-align: right;">0.468</td>
+<td style="text-align: right;">0.137</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Overconfident</td>
+<td style="text-align: right;">0.848</td>
+<td style="text-align: right;">2.469</td>
+<td style="text-align: right;">0.505</td>
+<td style="text-align: right;">0.150</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>The RMSE cannot tell Persistence and Overconfident apart, because it only sees the mean. The proper scores can, and all three prefer the honest forecast. The Logarithmic Score is by far the strictest: it ranks Overconfident even behind Climatology, because a few observations far outside a narrow forecast are very expensive. The CRPS is more forgiving and still values the better mean. Neither is wrong. They weigh the same mistakes differently, which is why it helps to decide on a score before looking at the results.</p>
+</section>
+<section id="taking-gradients-through-a-score" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="taking-gradients-through-a-score"><span class="header-section-number">3.2</span> Taking Gradients Through a Score</h3>
+<p>A proper score can also be used as a <strong>loss function</strong>. Let <span class="math inline">\(F_\theta\)</span> be a forecast with parameters <span class="math inline">\(\theta\)</span>, for example the output of a neural network. We choose <span class="math inline">\(\theta\)</span> to minimize the average score on the training data, <span class="math display">\[
+\hat\theta \in \arg\min_\theta \frac{1}{n} \sum_{i=1}^{n} S(F_\theta, y_i).
+\]</span> Because <span class="math inline">\(S\)</span> is proper, no other forecast has a lower expected score than the true distribution, so we train towards the right target. With the Logarithmic Score this is maximum likelihood. With the CRPS it is called minimum CRPS estimation <span class="citation" data-cites="gneiting2005calibrated">(<a href="#ref-gneiting2005calibrated" role="doc-biblioref">Gneiting et al. 2005</a>)</span>. To use gradient descent, we need the derivative of the score with respect to the forecast.</p>
+<p><strong>With a closed form.</strong> For a normal forecast <span class="math inline">\(\mathcal{N}(\mu, \sigma^2)\)</span> and <span class="math inline">\(z = (y - \mu)/\sigma\)</span>, both scores can be differentiated by hand:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: center;"><span class="math inline">\(\partial / \partial \mu\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(\partial / \partial \sigma\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>CRPS</strong></td>
+<td style="text-align: center;"><span class="math inline">\(1 - 2\Phi(z)\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(2\varphi(z) - 1/\sqrt{\pi}\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>LogS</strong></td>
+<td style="text-align: center;"><span class="math inline">\(-z/\sigma\)</span></td>
+<td style="text-align: center;"><span class="math inline">\((1 - z^2)/\sigma\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Here <span class="math inline">\(\Phi\)</span> and <span class="math inline">\(\varphi\)</span> are the CDF and density of the standard normal distribution. The CRPS gradients are bounded, so a single outlier can only pull so hard. The gradients of the Logarithmic Score grow without limit in <span class="math inline">\(z\)</span>, and they explode when <span class="math inline">\(\sigma\)</span> gets small.</p>
+<p><strong>With samples.</strong> Many models have no closed form but can produce samples <span class="math inline">\(x^{(k)} = g_\theta(\varepsilon^{(k)})\)</span>, where the noise <span class="math inline">\(\varepsilon^{(k)}\)</span> does not depend on <span class="math inline">\(\theta\)</span>. The ensemble CRPS is a function of these samples, so we can differentiate it and pass the gradient on to <span class="math inline">\(\theta\)</span> with the chain rule: <span id="eq-crps-gradient"><span class="math display">\[
+\begin{aligned}
+\frac{\partial\, \widehat{\operatorname{CRPS}}}{\partial x^{(k)}}
+= {} &amp; \underbrace{\frac{1}{m} \operatorname{sign}\bigl(x^{(k)} - y\bigr)}_{\text{pull towards } y} \\
+&amp; - \underbrace{\frac{1}{m^2} \sum_{\ell=1}^{m} \operatorname{sign}\bigl(x^{(k)} - x^{(\ell)}\bigr)}_{\text{push away from each other}}
+\end{aligned}
+\tag{3}\]</span></span></p>
+<p>The two terms of the CRPS turn into two forces. The first pulls every sample towards the observation, and the second pushes the samples apart. In code, this takes a few lines:</p>
+<div id="025bb689" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> crps_gradient(x, y, spread<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Gradient of the ensemble CRPS, averaged over y."""</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">len</span>(x)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    pull <span class="op">=</span> np.sign(x[:, <span class="va">None</span>] <span class="op">-</span> y).mean(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> m</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    push <span class="op">=</span> np.sign(x[:, <span class="va">None</span>] <span class="op">-</span> x).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> m<span class="op">**</span><span class="dv">2</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pull <span class="op">-</span> push <span class="cf">if</span> spread <span class="cf">else</span> pull</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> train(data, spread, m<span class="op">=</span><span class="dv">40</span>, steps<span class="op">=</span><span class="dv">6000</span>, seed<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> <span class="dv">3</span> <span class="op">+</span> <span class="fl">0.05</span> <span class="op">*</span> rng.standard_normal(m)  <span class="co"># start near 3</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    path <span class="op">=</span> [x]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> t <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        batch <span class="op">=</span> rng.choice(data, <span class="dv">32</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        rate <span class="op">=</span> <span class="dv">4</span> <span class="op">*</span> <span class="fl">0.9995</span><span class="op">**</span>t</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> x <span class="op">-</span> rate <span class="op">*</span> crps_gradient(x, batch, spread)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        path.append(x)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array(path)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>To see what each force does, we take 40 samples as the parameters themselves and train them on the sea temperatures from above, once with and once without the second term.</p>
+<div id="cell-fig-gradient" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div id="fig-gradient" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gradient-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-gradient-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gradient-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Gradient descent on 40 samples, trained on the monthly deviations from the average sea temperature. Without the second term, all samples collapse to the median. With the full CRPS, they spread out until they match the distribution of the data (right).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-gradient" class="quarto-xref">Figure&nbsp;2</a> shows why the second term matters. Without it, the loss is just the average absolute error, and the best answer is to put every sample at the median. All information about uncertainty is lost. The full CRPS recovers the whole distribution, including the long upper tail of the El Niño months, although each score only ever compares the samples with a single observation.</p>
+<p>Two remarks for practice:</p>
+<ul>
+<li>In a real model the samples are random draws, not fixed parameters. Then the fair version of the score is the better choice, because its gradient is unbiased for any ensemble size <span class="math inline">\(m \geq 2\)</span>.</li>
+<li>The same idea works in many dimensions with the Energy Score. For <span class="math inline">\(\beta = 1\)</span>, the signs in <a href="#eq-crps-gradient" class="quarto-xref">Equation&nbsp;3</a> become unit vectors. I used this loss to train a neural network in my post on <a href="../../posts/03-07-2026_climate-downscaling/index.html">climate downscaling</a>.</li>
+</ul>
+</section>
+</section>
+<section id="conclusion" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">4</span> Conclusion</h2>
+<p>A probabilistic forecast should be judged as a whole distribution, and proper scoring rules do this with a single number that cannot be improved by reporting anything other than what we believe. The sea temperature example shows why this matters: two forecasts with the same RMSE can differ a lot in how far we should trust them.</p>
+<p>Which score to use depends on the problem. The CRPS is a good default for a single quantity, since it has the same unit as the data and is forgiving towards outliers. The Logarithmic Score is stricter and needs a density. If certain outcomes matter most, the threshold-weighted CRPS focuses on them, and for several quantities at once the Energy and Variogram Scores complement each other.</p>
+<p>Since these scores can be differentiated, the measure we use to compare forecasts can also be the loss we train them with.</p>
 <!--
 ## Practical Guide: Using Scoring Rules
 
@@ -742,7 +949,7 @@ A histogram of PIT values that is approximately flat (uniform) indicates good ca
 
 To illustrate, we simulate PIT values from four scenarios: a well-calibrated forecast and three common miscalibrations.
 
-::: {#cell-fig-pit .cell fig-height='5' fig-width='7' execution_count=2}
+::: {#cell-fig-pit .cell fig-height='5' fig-width='7' execution_count=7}
 ``` {.python .cell-code}
 np.random.seed(42)
 n = 2000
@@ -803,8 +1010,8 @@ p = (
 p
 ```
 
-::: {.cell-output .cell-output-display execution_count=2}
-![PIT histograms for four forecast scenarios. A uniform histogram (top-left) indicates calibration. Deviations reveal underdispersion ($\cup$-shape), overdispersion ($\cap$-shape), and location bias (skewed).](index_files/figure-html/fig-pit-output-1.png){#fig-pit width=1050 height=750}
+::: {.cell-output .cell-output-display execution_count=7}
+![PIT histograms for four forecast scenarios. A uniform histogram (top-left) indicates calibration. Deviations reveal underdispersion ($\cup$-shape), overdispersion ($\cap$-shape), and location bias (skewed).](index_files/figure-html/fig-pit-output-1.png){#fig-pit width=525 height=375}
 :::
 :::
 
@@ -852,7 +1059,7 @@ $$
 
 We now implement the DM test and demonstrate it on simulated forecasts.
 
-::: {#2ea801c5 .cell execution_count=3}
+::: {#22e91d2b .cell execution_count=8}
 ``` {.python .cell-code}
 def diebold_mariano(scores_A, scores_B, h=1, harvey_correction=True):
     """
@@ -902,7 +1109,7 @@ def diebold_mariano(scores_A, scores_B, h=1, harvey_correction=True):
 :::
 
 
-::: {#cell-fig-dm-test .cell fig-height='3.5' fig-width='5' execution_count=4}
+::: {#cell-fig-dm-test .cell fig-height='3.5' fig-width='5' execution_count=9}
 ``` {.python .cell-code}
 np.random.seed(42)
 T = 500
@@ -953,8 +1160,8 @@ p = (
 p
 ```
 
-::: {.cell-output .cell-output-display execution_count=4}
-![Diebold-Mariano test applied to CRPS score differentials. Model A (well-calibrated) vs Model B (biased). The distribution of score differentials $\delta_t = S_t^A - S_t^B$ is centered below zero, confirming that Model A significantly outperforms Model B.](index_files/figure-html/fig-dm-test-output-1.png){#fig-dm-test width=750 height=525}
+::: {.cell-output .cell-output-display execution_count=9}
+![Diebold-Mariano test applied to CRPS score differentials. Model A (well-calibrated) vs Model B (biased). The distribution of score differentials $\delta_t = S_t^A - S_t^B$ is centered below zero, confirming that Model A significantly outperforms Model B.](index_files/figure-html/fig-dm-test-output-1.png){#fig-dm-test width=375 height=262}
 :::
 :::
 
@@ -969,20 +1176,22 @@ The negative mean differential $\bar{\delta} < 0$ and the highly significant $p$
 - **Sample size**: the DM test is asymptotic. For small test sets ($T < 50$), the Harvey-Leybourne-Newbold correction with $t$-distribution critical values is strongly recommended.
 -->
 </section>
-</section>
-<section id="references" class="level2" data-number="3">
+<section id="references" class="level2" data-number="5">
 
 
 
 
 </section>
 
-<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">3 References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="quarto-appendix" class="default"><section class="quarto-appendix-contents" role="doc-bibliography" id="quarto-bibliography"><h2 class="anchored quarto-appendix-heading">5 References</h2><div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-brier1950verification" class="csl-entry" role="listitem">
 Brier, Glenn W. 1950. <span>“Verification of Forecasts Expressed in Terms of Probability.”</span> <em>Monthly Weather Review</em> 78 (1): 1–3.
 </div>
 <div id="ref-gneiting2007strictly" class="csl-entry" role="listitem">
 Gneiting, Tilmann, and Adrian E Raftery. 2007. <span>“Strictly Proper Scoring Rules, Prediction, and Estimation.”</span> <em>Journal of the American Statistical Association</em> 102 (477): 359–78.
+</div>
+<div id="ref-gneiting2005calibrated" class="csl-entry" role="listitem">
+Gneiting, Tilmann, Adrian E. Raftery, Anton H. Westveld, and Tom Goldman. 2005. <span>“Calibrated Probabilistic Forecasting Using Ensemble Model Output Statistics and Minimum <span>CRPS</span> Estimation.”</span> <em>Monthly Weather Review</em> 133 (5): 1098–118. <a href="https://doi.org/10.1175/MWR2904.1">https://doi.org/10.1175/MWR2904.1</a>.
 </div>
 <div id="ref-gneiting2011comparing" class="csl-entry" role="listitem">
 Gneiting, Tilmann, and Roopesh Ranjan. 2011. <span>“Comparing Density Forecasts Using Threshold-and Quantile-Weighted Scoring Rules.”</span> <em>Journal of Business &amp; Economic Statistics</em> 29 (3): 411–22.

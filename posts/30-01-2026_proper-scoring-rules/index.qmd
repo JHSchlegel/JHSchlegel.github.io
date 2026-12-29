@@ -1,12 +1,13 @@
 ---
-title: "A Theoretical Primer on Proper Scoring Rules"
+title: "A Primer on Proper Scoring Rules"
 categories:
   - Statistics
   - Machine Learning
-image: "thumbnail.webp"
-abstract: "We examine the application of proper scoring rules in evaluating probabilistic forecasts. These rules provide a rigorous framework for assessing the quality of probabilistic predictions, ensuring that forecasters are incentivized to provide accurate and well-calibrated probabilities. Our focus lies on the Continuous Ranked Probability Score (CRPS) and its multivariate generalizations."
+image: "thumbnail-forecast.webp"
+abstract: "Proper scoring rules measure how good a probabilistic forecast is. This post covers the main ones and uses them to compare forecasts on real data and to train a model."
 author: "Jan Schlegel"
 date: "2026-01-30"
+order: 50
 format:
   html:
     code-fold: true
@@ -16,12 +17,13 @@ format:
     fig-width: 5
     fig-height: 3.5
     fig-dpi: 150
+    fig-format: png
 
 jupyter: python3
 bibliography: references.bib
 ---
 
-![](image.png)
+![A probabilistic forecast of the sea temperature three months ahead (blue) and what actually happened (dots). Red dots fall outside the 90% prediction interval. The curve on the right is the distribution of the observations.](forecast_and_outcomes.webp){fig-alt="Shaded forecast band over time with observed values as dots, some of them in red above the band, and the distribution of the observations on the right"}
 
 ```{python}
 #| echo: false
@@ -162,19 +164,19 @@ def theme_academic(
 
 ## Introduction
 
-In many real-world decision problems — from reinsurance loss models to weather predictions — what matters is not a single point forecast but a full *probabilistic* forecast that quantifies the uncertainty around future outcomes. A probabilistic forecast issues a predictive distribution $F$ for a future quantity $Y$, and the natural question becomes: *how do we evaluate such forecasts?*
+In many real-world decision problems — from electricity demand to weather predictions — what matters is not a single point forecast but a full *probabilistic* forecast that quantifies the uncertainty around future outcomes. A probabilistic forecast issues a predictive distribution $F$ for a future quantity $Y$, and the natural question becomes: *how do we evaluate such forecasts?*
 
 Point forecasts are commonly assessed by the mean absolute error (MAE) or root mean squared error (RMSE). But these metrics are blind to the shape, spread, and calibration of a predictive distribution. A climate model that consistently underestimates extreme rainfall events may have a low RMSE but is clearly unfit for flood risk management. Conversely, a model that issues overly wide prediction intervals may be well-calibrated but uninformative.
 
 **Scoring rules** provide a framework to address these problems. A scoring rule $S(F, y)$ assigns a numerical penalty to a forecast distribution $F$ when the outcome $y$ materializes. The key requirement for a *proper* scoring rule is that it incentivizes honesty: the forecaster's expected score is optimized when the issued forecast $F$ coincides with the true data-generating distribution $G$. This property is fundamental for principled forecast evaluation and comparison [@gneiting2007strictly; @winkler1996scoring].
 
-In this post we develop the theory of proper scoring rules from the ground up, survey the most important examples — Brier Score, Logarithmic Score, CRPS, Energy Score, and Variogram Score — and discuss essential diagnostic tools: PIT histograms for calibration assessment and the Diebold-Mariano test for formal model comparison.
+In this post we develop the theory of proper scoring rules from the ground up, survey the most important examples — Brier Score, Logarithmic Score, CRPS, Energy Score, and Variogram Score — and then put them to use: first to compare forecasts on real data, and then to train a model by taking gradients through the score.
 
 ## Proper Scoring Rules
 
 ### Setup and Core Definitions
 
-Let $(\Omega, \mathcal{F})$ be a measurable space, where $\Omega$ is the sample space and $\mathcal{F}$ is a $\sigma$-algebra of events. Let $\mathcal{P}$ be a class of probability distributions on this space. We write $F,G \in \mathcal{P}$ for distributions; when $\Omega \subseteq \mathbb{R}$^d, d\geq 1, $F(z)$ also denotes the CDF of $F$, and $f$ denotes its density when one exists.
+Let $(\Omega, \mathcal{F})$ be a measurable space, where $\Omega$ is the sample space and $\mathcal{F}$ is a $\sigma$-algebra of events. Let $\mathcal{P}$ be a class of probability distributions on this space. We write $F,G \in \mathcal{P}$ for distributions; when $\Omega \subseteq \mathbb{R}^d$, $d \geq 1$, $F(z)$ also denotes the CDF of $F$, and $f$ denotes its density when one exists.
 
 
 ::: {.callout-note}
@@ -370,6 +372,213 @@ $$
 $$
 
 In practice, the Energy and Variogram Scores are complementary: the former captures overall distributional accuracy, while the latter more directly probes dependence.
+
+## Scoring Rules in Practice
+
+Proper scoring rules have two main uses: comparing forecasts, and training the models that produce them.
+
+```{python}
+#| echo: false
+#| output: false
+
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+from scipy.integrate import trapezoid
+from IPython.display import Markdown
+
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
+STYLE = {
+    "figure.dpi": 150, "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm", "font.size": 11, "axes.edgecolor": INK,
+    "axes.linewidth": 0.7, "axes.spines.top": False, "axes.spines.right": False,
+    "legend.frameon": False,
+}
+Phi, phi = stats.norm.cdf, stats.norm.pdf
+
+# Monthly sea surface temperature, Nino 1+2 region, 1950-2010
+sst = sm.datasets.elnino.load_pandas().data.drop(columns="YEAR").to_numpy(float)
+y_all, h, first = sst.ravel(), 3, 360
+
+rows = []
+for t in range(first, len(y_all)):
+    past = y_all[: t - h + 1]                 # only what was known h months earlier
+    month = np.arange(len(past)) % 12
+    normal = np.array([past[month == k].mean() for k in range(12)])
+    anomaly = past - normal[month]
+    x0, x1 = anomaly[:-h], anomaly[h:]
+    b = (x0 @ x1) / (x0 @ x0)
+    k = t % 12
+    rows.append((normal[k], past[month == k].std(ddof=1),
+                 normal[k] + b * anomaly[-1], (x1 - b * x0).std(ddof=1)))
+normal, sd_clim, mu_ar, sd_ar = np.array(rows).T
+obs = y_all[first:]
+
+
+def crps_gauss(mu, sd, y):
+    z = (y - mu) / sd
+    return sd * (z * (2 * Phi(z) - 1) + 2 * phi(z) - 1 / np.sqrt(np.pi))
+
+
+def twcrps_gauss(mu, sd, y, c):
+    z = c[:, None] + np.linspace(0, 12, 2401)
+    F = Phi((z - mu[:, None]) / sd[:, None])
+    return trapezoid((F - (y[:, None] <= z)) ** 2, z, axis=1)
+
+
+models = {
+    "Climatology": (normal, sd_clim),
+    "Persistence": (mu_ar, sd_ar),
+    "Overconfident": (mu_ar, sd_ar / 2),
+}
+```
+
+### Evaluating Forecasts
+
+Every few years the sea off the coast of Peru becomes unusually warm. This is **El Niño**, and it changes the weather in large parts of the world, so forecasts of the sea temperature are useful months ahead. We use the monthly averages from 1950 to 2010, published by NOAA and included in the Python package `statsmodels`, and compare three forecasts, each issued three months in advance:
+
+- **Climatology** ignores the current state of the sea. It is a normal distribution with the mean and standard deviation of the same calendar month in all past years.
+- **Persistence** starts from the climatological mean and adds a fraction of the current deviation from normal. The fraction and the standard deviation are estimated from past data.
+- **Overconfident** has the same mean as Persistence, but we cut its standard deviation in half.
+
+Each forecast only uses data that was available when it was issued. The first 30 years are kept for estimation, which leaves the 372 months from 1980 to 2010 for the evaluation.
+
+```{python}
+#| echo: false
+#| label: fig-nino
+#| fig-cap: "Two forecasts of the sea temperature three months ahead, shown as the deviation from the climatological mean. The bands are 90% prediction intervals and the dots are the observations, in red where they fall outside. Both forecasts have the same mean (line). Over all 372 months, 88% of the observations fall inside the bands on the left, but only 58% on the right."
+
+with plt.rc_context(STYLE):
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharey=True, layout="constrained")
+    s = slice(180, 264)                       # 1995 to 2001
+    years = 1980 + np.arange(len(obs))[s] / 12
+    for ax, (name, color) in zip(axes, [("Persistence", BLUE), ("Overconfident", AMBER)]):
+        mu, sd = (v[s] for v in models[name])
+        m, o = mu - normal[s], obs[s] - normal[s]
+        out = np.abs(o - m) > 1.645 * sd
+        ax.axhline(0, color=GREY, lw=0.8)
+        ax.fill_between(years, m - 1.645 * sd, m + 1.645 * sd, color=color, alpha=0.25, lw=0)
+        ax.plot(years, m, color=color, lw=1.8)
+        ax.scatter(years[~out], o[~out], s=13, color=INK, lw=0, zorder=3)
+        ax.scatter(years[out], o[out], s=26, color=RED, lw=0, zorder=4)
+        ax.text(0.03, 0.96, name, transform=ax.transAxes, va="top", color=INK, fontsize=12)
+        ax.set(xlabel="Year", xticks=range(1995, 2003, 2))
+    axes[0].set_ylabel("Deviation from normal (°C)")
+    plt.show()
+```
+
+@fig-nino shows the years around the strong El Niño of 1997 and 1998. We now score all 372 forecasts and average. As a last column we add the threshold-weighted CRPS with weight $w(z) = \mathbf{1}\{z \geq c\}$, where $c$ is one degree above the climatological mean. It only looks at how well a forecast handles the warm events.
+
+```{python}
+#| echo: false
+#| label: tbl-nino
+#| tbl-cap: "Average scores over 372 monthly forecasts. Lower is better in every column."
+
+lines = ["| Forecast | RMSE | LogS | CRPS | twCRPS |", "|:---|---:|---:|---:|---:|"]
+for name, (mu, sd) in models.items():
+    r = [np.sqrt(np.mean((mu - obs) ** 2)), -stats.norm.logpdf(obs, mu, sd).mean(),
+         crps_gauss(mu, sd, obs).mean(), twcrps_gauss(mu, sd, obs, normal + 1).mean()]
+    lines.append(f"| {name} | " + " | ".join(f"{v:.3f}" for v in r) + " |")
+Markdown("\n".join(lines))
+```
+
+The RMSE cannot tell Persistence and Overconfident apart, because it only sees the mean. The proper scores can, and all three prefer the honest forecast. The Logarithmic Score is by far the strictest: it ranks Overconfident even behind Climatology, because a few observations far outside a narrow forecast are very expensive. The CRPS is more forgiving and still values the better mean. Neither is wrong. They weigh the same mistakes differently, which is why it helps to decide on a score before looking at the results.
+
+### Taking Gradients Through a Score
+
+A proper score can also be used as a **loss function**. Let $F_\theta$ be a forecast with parameters $\theta$, for example the output of a neural network. We choose $\theta$ to minimize the average score on the training data,
+$$
+\hat\theta \in \arg\min_\theta \frac{1}{n} \sum_{i=1}^{n} S(F_\theta, y_i).
+$$
+Because $S$ is proper, no other forecast has a lower expected score than the true distribution, so we train towards the right target. With the Logarithmic Score this is maximum likelihood. With the CRPS it is called minimum CRPS estimation [@gneiting2005calibrated]. To use gradient descent, we need the derivative of the score with respect to the forecast.
+
+**With a closed form.** For a normal forecast $\mathcal{N}(\mu, \sigma^2)$ and $z = (y - \mu)/\sigma$, both scores can be differentiated by hand:
+
+| | $\partial / \partial \mu$ | $\partial / \partial \sigma$ |
+|:---|:---:|:---:|
+| **CRPS** | $1 - 2\Phi(z)$ | $2\varphi(z) - 1/\sqrt{\pi}$ |
+| **LogS** | $-z/\sigma$ | $(1 - z^2)/\sigma$ |
+
+Here $\Phi$ and $\varphi$ are the CDF and density of the standard normal distribution. The CRPS gradients are bounded, so a single outlier can only pull so hard. The gradients of the Logarithmic Score grow without limit in $z$, and they explode when $\sigma$ gets small.
+
+**With samples.** Many models have no closed form but can produce samples $x^{(k)} = g_\theta(\varepsilon^{(k)})$, where the noise $\varepsilon^{(k)}$ does not depend on $\theta$. The ensemble CRPS is a function of these samples, so we can differentiate it and pass the gradient on to $\theta$ with the chain rule:
+$$
+\begin{aligned}
+\frac{\partial\, \widehat{\operatorname{CRPS}}}{\partial x^{(k)}}
+= {} & \underbrace{\frac{1}{m} \operatorname{sign}\bigl(x^{(k)} - y\bigr)}_{\text{pull towards } y} \\
+& - \underbrace{\frac{1}{m^2} \sum_{\ell=1}^{m} \operatorname{sign}\bigl(x^{(k)} - x^{(\ell)}\bigr)}_{\text{push away from each other}}
+\end{aligned}
+$$ {#eq-crps-gradient}
+
+The two terms of the CRPS turn into two forces. The first pulls every sample towards the observation, and the second pushes the samples apart. In code, this takes a few lines:
+
+```{python}
+#| code-fold: false
+
+def crps_gradient(x, y, spread=True):
+    """Gradient of the ensemble CRPS, averaged over y."""
+    m = len(x)
+    pull = np.sign(x[:, None] - y).mean(axis=1) / m
+    push = np.sign(x[:, None] - x).sum(axis=1) / m**2
+    return pull - push if spread else pull
+
+def train(data, spread, m=40, steps=6000, seed=1):
+    rng = np.random.default_rng(seed)
+    x = 3 + 0.05 * rng.standard_normal(m)  # start near 3
+    path = [x]
+    for t in range(steps):
+        batch = rng.choice(data, 32)
+        rate = 4 * 0.9995**t
+        x = x - rate * crps_gradient(x, batch, spread)
+        path.append(x)
+    return np.array(path)
+```
+
+To see what each force does, we take 40 samples as the parameters themselves and train them on the sea temperatures from above, once with and once without the second term.
+
+```{python}
+#| echo: false
+#| label: fig-gradient
+#| fig-cap: "Gradient descent on 40 samples, trained on the monthly deviations from the average sea temperature. Without the second term, all samples collapse to the median. With the full CRPS, they spread out until they match the distribution of the data (right)."
+
+data = (sst - sst.mean(axis=0)).ravel()
+with plt.rc_context(STYLE):
+    fig, axes = plt.subplots(1, 3, figsize=(9, 4.1), sharey=True, layout="constrained",
+                             gridspec_kw={"width_ratios": [4, 4, 1.1]})
+    for ax, spread, color, name in [(axes[0], False, RED, "Only the pull"),
+                                    (axes[1], True, BLUE, "Full CRPS")]:
+        path = train(data, spread)
+        steps = np.arange(1, len(path) + 1)
+        ax.plot(steps, path, color=color, lw=0.8, alpha=0.65)
+        ax.set(xscale="log", xlim=(1, len(path)), xlabel="Training step")
+        ax.text(0.97, 0.97, name, transform=ax.transAxes, ha="right", va="top",
+                color=INK, fontsize=12)
+    axes[0].set_ylabel("Deviation from normal (°C)")
+    grid = np.linspace(-3, 4.6, 400)
+    dens = stats.gaussian_kde(data)(grid)
+    axes[2].fill_betweenx(grid, 0, dens, color=TEAL, alpha=0.35, lw=0)
+    axes[2].plot(dens, grid, color=TEAL, lw=1.8)
+    axes[2].set(xlim=(0, None), xticks=[], xlabel="Data")
+    axes[2].spines["bottom"].set_visible(False)
+    plt.show()
+```
+
+@fig-gradient shows why the second term matters. Without it, the loss is just the average absolute error, and the best answer is to put every sample at the median. All information about uncertainty is lost. The full CRPS recovers the whole distribution, including the long upper tail of the El Niño months, although each score only ever compares the samples with a single observation.
+
+Two remarks for practice:
+
+- In a real model the samples are random draws, not fixed parameters. Then the fair version of the score is the better choice, because its gradient is unbiased for any ensemble size $m \geq 2$.
+- The same idea works in many dimensions with the Energy Score. For $\beta = 1$, the signs in @eq-crps-gradient become unit vectors. I used this loss to train a neural network in my post on [climate downscaling](../03-07-2026_climate-downscaling/index.qmd).
+
+
+## Conclusion
+
+A probabilistic forecast should be judged as a whole distribution, and proper scoring rules do this with a single number that cannot be improved by reporting anything other than what we believe. The sea temperature example shows why this matters: two forecasts with the same RMSE can differ a lot in how far we should trust them.
+
+Which score to use depends on the problem. The CRPS is a good default for a single quantity, since it has the same unit as the data and is forgiving towards outliers. The Logarithmic Score is stricter and needs a density. If certain outcomes matter most, the threshold-weighted CRPS focuses on them, and for several quantities at once the Energy and Variogram Scores complement each other.
+
+Since these scores can be differentiated, the measure we use to compare forecasts can also be the loss we train them with.
 
 <!--
 ## Practical Guide: Using Scoring Rules
