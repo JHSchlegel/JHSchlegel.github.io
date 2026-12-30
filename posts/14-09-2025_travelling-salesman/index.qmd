@@ -1,0 +1,683 @@
+---
+title: "The Travelling Salesman: Simulated Annealing and Genetic Algorithms"
+categories:
+  - Statistics
+  - Optimization
+image: "thumbnail.webp"
+description: "Two classic heuristics, one borrowed from physics and one from biology, look for the shortest route through 532 US cities."
+abstract: "Simulated annealing and genetic algorithms search for good solutions where trying everything is hopeless. This post explains how both work, implements them, and measures how close they get to the shortest route through 532 US cities."
+author: "Jan Schlegel"
+date: "2025-09-14"
+order: 25
+format:
+  html:
+    toc: true
+    toc-depth: 3
+number-sections: true
+execute:
+  echo: false
+fig-dpi: 150
+fig-format: png
+jupyter: python3
+bibliography: references.bib
+resources:
+  - "*.webm"
+---
+
+```{python}
+#| output: false
+
+import itertools
+import math
+import random
+from multiprocessing import get_context
+
+import numpy as np
+import matplotlib.pyplot as plt
+from IPython.display import Markdown
+
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
+
+plt.rcParams.update({
+    "figure.dpi": 150,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.edgecolor": INK,
+    "axes.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
+})
+
+cities = np.loadtxt("cities.csv", delimiter=";")
+n = len(cities)
+OPTIMUM = 27686
+
+# TSPLIB's "ATT" distance: Euclidean distance over sqrt(10), rounded up
+diff = cities[:, None] - cities[None]
+D = np.ceil(np.sqrt((diff**2).sum(-1) / 10) - 1e-9).astype(int).tolist()
+
+
+def length(tour, D):
+    return sum(D[a][b] for a, b in zip(tour, tour[1:] + tour[:1]))
+
+
+def gap(value):
+    return 100 * (value / OPTIMUM - 1)
+
+
+def parallel(jobs):
+    """Run a list of (function, arguments) pairs on several cores."""
+    with get_context("fork").Pool(8) as pool:
+        return [job.get() for job in [pool.apply_async(f, args) for f, args in jobs]]
+
+
+def draw_tour(ax, tour, color=BLUE, lw=0.8):
+    xy = cities[tour + tour[:1]]
+    ax.plot(xy[:, 0], xy[:, 1], color=color, lw=lw)
+    ax.scatter(cities[:, 0], cities[:, 1], s=2.5, color=INK, lw=0, zorder=3)
+    ax.set_aspect("equal")
+    ax.axis("off")
+```
+
+## Too Many Routes
+
+A salesman has to visit a list of cities and return home. In which order should he visit them to keep the trip as short as possible? For five cities we can try every order. For $n$ cities there are $(n-1)!/2$ different round trips, and that number gets out of hand very quickly. With the 532 US cities in this post it has more than 1,200 digits.
+
+This set of cities is a classic test problem. @padberg1987optimization found the shortest route in 1987 and proved that nothing beats it. In the units of the benchmark library TSPLIB [@reinelt1991tsplib], its length is 27,686. So for every route we find, we know exactly how far it is from the best one.
+
+The obvious approach is to start somewhere and improve. Take a random route, make a small change, keep it if the route gets shorter, and repeat. The small change we use here is to pick a stretch of the route and travel it in the opposite direction [@croes1958method]. This replaces two connections and leaves all others alone, which is just what is needed to remove a crossing.
+
+```{python}
+#| label: fig-reversal
+#| fig-cap: "Reversing a stretch of the route. The two red connections on the left are replaced by the two on the right, and the crossing disappears. The cities in between are visited in the opposite order."
+
+pts = np.array([[0, 0.1], [1, 0], [2.1, 1.25], [1.15, 1.6], [0.35, 1.2], [1.3, 0.75], [3.0, 0.1], [3.6, 1.0], [2.9, 1.9], [0.2, 2.3], [-0.6, 1.2]])
+i, j = 2, 5
+short = [0, 1, 5, 4, 3, 2, 6, 7, 8, 9, 10]
+crossed = short[:i] + short[i:j + 1][::-1] + short[j + 1:]
+fig, axes = plt.subplots(1, 2, figsize=(9, 3))
+for ax, tour, title in zip(axes, (crossed, short), ("before", "after")):
+    m = len(tour)
+    for k in range(m):
+        a, b = pts[tour[k]], pts[tour[(k + 1) % m]]
+        changed = k in (i - 1, j)
+        inside = i <= k < j
+        ax.annotate("", b, a, arrowprops=dict(
+            arrowstyle="-|>", color=RED if changed else (BLUE if inside else GREY),
+            lw=2 if changed or inside else 1.4, shrinkA=5, shrinkB=5))
+    ax.scatter(*pts.T, s=34, color=INK, zorder=3)
+    ax.set(title=title, aspect="equal", xlim=(-0.9, 3.9), ylim=(-0.25, 2.55))
+    ax.axis("off")
+plt.tight_layout()
+plt.show()
+```
+
+The trouble with only accepting improvements is that we get stuck. Sooner or later no reversal makes the route shorter, even though much better routes exist. To reach them we would have to make the route longer first. Simulated annealing does exactly that, in a controlled way.
+
+This post grew out of a project for a course on statistical learning theory. The original code is on [<i class="bi bi-github"></i> GitHub](https://github.com/JHSchlegel/StatisticalLearningTheory).
+
+## Sampling Routes
+
+Instead of asking for the best route, let us first ask for a *random* one, but with a preference for short routes. Write $L(x)$ for the length of a route $x$.
+
+::: callout-note
+### Definition (Boltzmann distribution)
+
+For a **temperature** $T > 0$, the Boltzmann distribution on the set $\mathcal{X}$ of all routes is
+
+$$
+p_T(x) = \frac{1}{Z_T} \, e^{-L(x)/T}, \qquad Z_T = \sum_{x \in \mathcal{X}} e^{-L(x)/T} .
+$$
+:::
+
+The name comes from physics, where $L$ is the energy of a system. The temperature decides how much length matters. If $T$ is large, all routes are almost equally likely. If $T$ is small, a slightly longer route is already much less likely.
+
+We cannot compute $Z_T$, because it is a sum over all routes. The Metropolis-Hastings algorithm [@metropolis1953equation; @hastings1970monte] does not need it. It walks from route to route. In every step it proposes a new route $y$ with probability $q(x, y)$, where $x$ is the current one, and then decides whether to go there.
+
+::: {.callout-note icon="false"}
+### Algorithm (Metropolis-Hastings)
+
+| **Input:** temperature $T > 0$, proposal $q$, number of steps $N$
+| Choose a route $x_0$ arbitrarily
+| **for** $t = 0, \ldots, N - 1$ **do**
+|       $y \leftarrow$ sample from $q(x_t, \cdot)$
+|       $u \leftarrow$ sample from $\text{Uniform}[0, 1]$
+|       $a \leftarrow \min\Bigl\{1, \, \frac{q(y, x_t)}{q(x_t, y)} \, e^{-(L(y) - L(x_t))/T}\Bigr\}$
+|       **if** $u \leq a$ **then**
+|             $x_{t+1} \leftarrow y$
+|       **else**
+|             $x_{t+1} \leftarrow x_t$
+|       **end if**
+| **end for**
+| **return** $x_0, \ldots, x_N$
+:::
+
+Our proposal is to reverse a randomly chosen stretch of the route. Reversing the same stretch again brings us back, so $q(x, y) = q(y, x)$ and the ratio of the proposals is one. What remains is the acceptance probability of the original Metropolis algorithm,
+
+$$
+a(x, y) = \min\bigl\{1, \, e^{-(L(y) - L(x))/T}\bigr\} .
+$$ {#eq-accept}
+
+Shorter routes are always accepted. Longer ones are accepted sometimes, and less often the longer they are. Only the difference $L(y) - L(x)$ enters, and since a reversal replaces two connections, it takes four distances to compute it, no matter how many cities there are.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Detailed balance
+
+Let $q(x, y)$ be the probability of proposing $y$ from $x$, and suppose $q(x, y) = q(y, x)$. Then the transition probabilities $P(x, y)$ of the Metropolis algorithm satisfy
+
+$$
+p_T(x) \, P(x, y) = p_T(y) \, P(y, x) \quad \text{for all } x, y \in \mathcal{X},
+$$
+
+and $p_T$ is a stationary distribution: if $x$ is drawn from $p_T$, so is the next route.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+For $x = y$ there is nothing to show. For $x \neq y$ we have $P(x, y) = q(x, y) \, a(x, y)$, and
+
+$$
+p_T(x) \, a(x, y) = \frac{1}{Z_T} \min\bigl\{ e^{-L(x)/T}, \, e^{-L(y)/T} \bigr\} .
+$$
+
+The right-hand side does not change if we swap $x$ and $y$. Since $q$ is symmetric too, detailed balance follows. Summing it over $x$ gives
+
+$$
+\sum_{x} p_T(x) \, P(x, y) = p_T(y) \sum_{x} P(y, x) = p_T(y) ,
+$$
+
+which says that $p_T$ is stationary.
+:::
+
+Reversals can turn any route into any other, and some proposals are rejected, so the chain does not run in a fixed cycle. Together this means that the distribution of the current route converges to $p_T$ from any starting point.
+
+With 7 cities there are only 360 routes, so we can compute $p_T$ exactly and check.
+
+```{python}
+#| label: fig-small
+#| fig-cap: "All 360 round trips through 7 random cities, sorted from shortest to longest, at a high and a low temperature. The dark line is the exact probability of each route. The bars show how often the Metropolis algorithm visited it in 400,000 steps. The colder it is, the more the probability concentrates on the shortest routes."
+
+rng = np.random.default_rng(8)
+p7 = rng.uniform(size=(7, 2))
+D7 = np.sqrt(((p7[:, None] - p7[None]) ** 2).sum(-1)).tolist()
+routes = [(0,) + r for r in itertools.permutations(range(1, 7)) if r[0] < r[-1]]
+L7 = np.array([length(list(r), D7) for r in routes])
+rank = np.argsort(L7)
+position = {routes[r]: k for k, r in enumerate(rank)}
+
+
+def canonical(tour):
+    k = tour.index(0)
+    tour = tour[k:] + tour[:k]
+    return tuple(tour) if tour[1] < tour[-1] else (0,) + tuple(tour[:0:-1])
+
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
+for ax, T, color in zip(axes, (1, 0.1), (RED, BLUE)):
+    r = random.Random(1)
+    tour, visits = list(range(7)), np.zeros(360)
+    current = length(tour, D7)
+    for _ in range(400_000):
+        i, j = sorted((r.randrange(7), r.randrange(7)))
+        new = tour[:i] + tour[i:j + 1][::-1] + tour[j + 1:]
+        L_new = length(new, D7)
+        if L_new <= current or r.random() < math.exp((current - L_new) / T):
+            tour, current = new, L_new
+        visits[position[canonical(tour)]] += 1
+    exact = np.exp(-(L7[rank] - L7.min()) / T)
+    show = 360
+    ax.bar(range(1, show + 1), (visits / visits.sum())[:show], width=1, color=color, alpha=0.45)
+    ax.plot(range(1, show + 1), (exact / exact.sum())[:show], color=INK, lw=1.1)
+    ax.set(title=f"$T = {T}$", xlabel="route, sorted by length", xlim=(0.5, show + 0.5), ylim=(0, None))
+axes[0].set_ylabel("probability")
+plt.tight_layout()
+plt.show()
+```
+
+On the 532 cities we can no longer list all routes, but we can watch the algorithm at work.
+
+::: {#fig-video-metropolis}
+```{=html}
+<video width="100%" autoplay muted loop playsinline controls>
+  <source src="metropolis.webm" type="video/webm">
+</video>
+```
+
+The Metropolis algorithm at the constant temperature $T = 30$, starting from a random route. The animation slows down at the start, where most of the change happens.
+:::
+
+The worst detours disappear quickly. After that the route keeps changing, but it no longer gets much shorter. This is not a failure: the algorithm is sampling from $p_T$, and at this temperature a typical route is still about 50% too long.
+
+## From Sampling to Optimization
+
+The figure already suggests how to use this for optimization: make it cold.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Low temperatures
+
+Let $\mathcal{X}^*$ be the set of shortest routes. Then $p_T(\mathcal{X}^*) \to 1$ as $T \to 0$.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Let $L^*$ be the length of the shortest routes. Multiplying numerator and denominator by $e^{L^*/T}$ gives
+
+$$
+p_T(\mathcal{X}^*) = \frac{|\mathcal{X}^*|}{|\mathcal{X}^*| + \sum_{x \notin \mathcal{X}^*} e^{-(L(x) - L^*)/T}} .
+$$
+
+Every exponent in the sum is negative, so each of the finitely many terms goes to zero as $T \to 0$.
+:::
+
+So at a low temperature, a sample from $p_T$ is a very good route. The catch is the time it takes to get such a sample. At a low temperature almost no step to a longer route is accepted, and we are back to the method that gets stuck. At a high temperature the algorithm moves freely, but short routes are nothing special to it.
+
+**Simulated annealing** [@kirkpatrick1983optimization; @cerny1985thermodynamical] starts hot and cools down slowly. The name comes from metallurgy, where a metal is heated and then cooled slowly so that its atoms can settle into an ordered state. At each temperature it takes some Metropolis-Hastings steps, then it lowers the temperature and continues from the current route.
+
+::: {.callout-note icon="false"}
+### Algorithm (Simulated annealing)
+
+| **Input:** temperatures $T_{\text{start}} > T_{\text{end}} > 0$, proposal $q$, steps per temperature $N$, function $\textit{reduce}$
+| Choose a route $x$ arbitrarily
+| $T \leftarrow T_{\text{start}}$
+| **while** $T > T_{\text{end}}$ **do**
+|       **for** $t = 1, \ldots, N$ **do**
+|             $y \leftarrow$ sample from $q(x, \cdot)$
+|             $u \leftarrow$ sample from $\text{Uniform}[0, 1]$
+|             $a \leftarrow \min\Bigl\{1, \, \frac{q(y, x)}{q(x, y)} \, e^{-(L(y) - L(x))/T}\Bigr\}$
+|             **if** $u \leq a$ **then**
+|                   $x \leftarrow y$
+|             **end if**
+|       **end for**
+|       $T \leftarrow \textit{reduce}(T)$
+| **end while**
+| **return** $x$
+:::
+
+A common choice for $\textit{reduce}$ is to multiply the temperature by a constant factor slightly below one. We do this after every single step, so $N = 1$. With reversals as the proposal, the code is short:
+
+```{python}
+#| echo: true
+#| output: false
+
+import math
+import random
+
+
+def anneal(D, steps, T_start, T_end, seed=0):
+    """Simulated annealing with segment reversals. D[a][b] is the distance."""
+    rng = random.Random(seed)
+    n = len(D)
+    tour = list(range(n))
+    rng.shuffle(tour)
+    T, cooling = T_start, (T_end / T_start) ** (1 / steps)
+    for _ in range(steps):
+        i, j = sorted((int(rng.random() * n), int(rng.random() * n)))
+        a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % n]
+        if a != c:  # reversing the whole route changes nothing
+            delta = D[a][c] + D[b][d] - D[a][b] - D[c][d]
+            if delta <= 0 or rng.random() < math.exp(-delta / T):
+                tour[i:j + 1] = tour[i:j + 1][::-1]
+        T *= cooling
+    return tour
+```
+
+```{python}
+#| output: false
+
+
+def run(move, steps, T_start, T_end, seed=0, records=300):
+    """The same algorithm for three kinds of moves, recording the length."""
+    rng = random.Random(seed)
+    tour = list(range(n))
+    rng.shuffle(tour)
+    current, trace, every = length(tour, D), [], steps // records
+    T, cooling = T_start, (T_end / T_start) ** (1 / steps)
+    for k in range(steps):
+        if k % every == 0:
+            trace.append(current)
+        i = int(rng.random() * n)
+        j = (i + 1) % n if move == "neighbours" else int(rng.random() * n)
+        if i > j:
+            i, j = j, i
+        if move == "swap" and i != j:
+            edges = {i - 1 if i else n - 1, i, j - 1, j}
+            old = sum(D[tour[e]][tour[(e + 1) % n]] for e in edges)
+            tour[i], tour[j] = tour[j], tour[i]
+            delta = sum(D[tour[e]][tour[(e + 1) % n]] for e in edges) - old
+            if delta <= 0 or rng.random() < math.exp(-delta / T):
+                current += delta
+            else:
+                tour[i], tour[j] = tour[j], tour[i]
+        elif move != "swap":
+            a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % n]
+            if a != c:
+                delta = D[a][c] + D[b][d] - D[a][b] - D[c][d]
+                if delta <= 0 or rng.random() < math.exp(-delta / T):
+                    tour[i:j + 1] = tour[i:j + 1][::-1]
+                    current += delta
+        T *= cooling
+    trace.append(current)
+    assert current == length(tour, D) and sorted(tour) == list(range(n))
+    return tour, np.array(trace)
+```
+
+Now the temperature falls while the route changes.
+
+::: {#fig-video-annealing}
+```{=html}
+<video width="100%" autoplay muted loop playsinline controls>
+  <source src="annealing.webm" type="video/webm">
+</video>
+```
+
+Simulated annealing on the 532 cities. The route is on the left. On the right, the temperature falls from 100 to 3 (red) and the gap to the shortest route falls with it (blue).
+:::
+
+The rough shape of the route appears first, while it is still hot. The details are sorted out at the end, when it is cold.
+
+How does this compare to keeping the temperature constant?
+
+```{python}
+#| label: fig-temperature
+#| fig-cap: "Route length over 3 million steps, as the gap to the shortest route. Left: two constant temperatures. Right: cooling from $T = 100$ to $T = 3$."
+
+M = 3_000_000
+x = np.linspace(0, 3, 301)
+constant = parallel([(run, ("reversal", M, T, T, 1)) for T in (30, 3)])
+tour_sa, trace_sa = run("reversal", M, 100, 3, seed=1)
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.8), sharey=True)
+for (_, trace), T, color in zip(constant, (30, 3), (RED, TEAL)):
+    axes[0].plot(x, gap(trace), color=color, lw=1.6, label=f"$T = {T}$")
+axes[1].plot(x, gap(trace_sa), color=BLUE, lw=1.6, label="cooling from 100 to 3")
+for ax in axes:
+    ax.set(yscale="log", xlabel="steps (millions)", xlim=(0, 3), ylim=(3, 2500))
+    ax.set_yticks([10, 100, 1000], ["10%", "100%", "1000%"])
+    ax.minorticks_off()
+    ax.legend(loc="upper right")
+axes[0].set_ylabel("gap to the shortest route")
+plt.tight_layout()
+plt.show()
+```
+
+At $T = 30$ the route stops getting shorter early on, because the algorithm keeps accepting bad steps. At $T = 3$ it gets much further, but then it hardly moves any more. With cooling, the route is far behind for most of the run and overtakes only towards the end.
+
+### What theory promises
+
+Does annealing find the shortest route? It does if we cool slowly enough. Call a route a **local minimum** if we cannot reach a shorter one without first passing through a longer one. Its **depth** is the extra length we have to accept on the way out.
+
+::: {.callout-tip icon="false"}
+### Theorem [@hajek1988cooling]
+
+Let $d^*$ be the largest depth of all local minima that are not shortest routes. With the temperature $T_k = c / \log(k + 1)$ at step $k$, the probability that the current route is a shortest one converges to 1 **if and only if** $c \geq d^*$.
+:::
+
+This is a beautiful result and of little practical use. To cool down to a temperature $T$, this schedule needs about $e^{c/T}$ steps. Even if the deepest trap were only 100 units deep, less than half a percent of the shortest route, reaching $T = 5$ would take $e^{20}$ steps, which is almost 500 million. With a depth of 500 it would be $e^{100}$. Everybody cools faster than that, and gives up the guarantee.
+
+## The Move Matters
+
+So far we have only reversed stretches of the route. The theory does not ask for this. Any symmetric move that can reach every route would do. Two others come to mind:
+
+-   **Swap neighbours**: exchange two cities that come right after each other in the route.
+-   **Swap any two**: exchange two cities anywhere in the route.
+
+All three moves have the same stationary distribution. In practice they could hardly be more different. Here is what the two swaps give us after 3 million steps.
+
+```{python}
+#| label: fig-swaps
+#| fig-cap: "Routes after 3 million steps of simulated annealing with the two kinds of swaps. The starting temperature is the best of 100, 300 and 1,000. The percentages are the gap to the shortest route."
+
+jobs = [(run, (move, M, T, 3, 1)) for move in ("neighbours", "swap") for T in (100, 300, 1000)]
+runs = parallel(jobs)
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+for ax, group, title, color in zip(axes, (runs[:3], runs[3:]), ("swap neighbours", "swap any two"), (RED, AMBER)):
+    tour, trace = min(group, key=lambda r: r[1][-1])
+    draw_tour(ax, tour, color, lw=0.5)
+    ax.set_title(f"{title}: +{gap(trace[-1]):,.0f}%")
+plt.tight_layout()
+plt.show()
+```
+
+Swapping neighbours is itself a reversal, of a stretch of only two cities. It is a small change, but too small. A city that sits in the wrong part of the route has to travel there one position at a time, and almost every step along the way makes the route longer.
+
+Swapping any two cities has the opposite problem. It replaces four connections instead of two. Once the route is reasonably good, putting two cities in each other's place nearly always makes it worse, so hardly any proposal is accepted.
+
+A reversal can change the order of hundreds of cities and still only touch two connections. It is a big step in the space of routes and a small step in length.
+
+With the same number of steps, this got us within `{python} round(gap(trace_sa[-1]))`% of the shortest route, as we saw in @fig-video-annealing.
+
+## Genetic Algorithms
+
+Annealing follows a single route. A **genetic algorithm** [@holland1992adaptation] keeps a whole population of them and borrows its idea from evolution: combine two good routes into a new one, and let the short ones survive.
+
+### What should a child inherit?
+
+The key step is the **crossover**, which builds a child from two parents. For routes it takes some care. If we simply glue the first half of one parent to the second half of the other, some cities appear twice and others not at all. And as we saw in the last sections, what makes a route good is which cities are connected. A useful crossover should pass on connections.
+
+::: callout-note
+### Definition (Order crossover)
+
+Given two parent routes, copy a random stretch from the first parent to the same positions in the child. Fill the remaining positions with the missing cities, in the order in which they appear in the second parent.
+:::
+
+This is a slightly simplified version of the crossover by @davis1985applying. The child is always a valid route. It keeps all connections inside the copied stretch, and many of those from the second parent.
+
+```{python}
+#| label: fig-crossover
+#| fig-cap: "Order crossover for nine cities. The child takes the blue stretch from parent 1 and the other cities in the order of parent 2."
+
+p1, p2, (lo, hi) = [1, 2, 3, 4, 5, 6, 7, 8, 9], [4, 1, 8, 7, 6, 9, 3, 2, 5], (3, 6)
+kept = p1[lo:hi]
+rest = [v for v in p2 if v not in kept]
+child = rest[:lo] + kept + rest[lo:]
+fig, ax = plt.subplots(figsize=(7, 2.3))
+for row, (name, tour) in enumerate((("parent 1", p1), ("parent 2", p2), ("child", child))):
+    y = -row - (0.35 if row == 2 else 0)
+    ax.text(-0.8, y, name, ha="right", va="center", color=INK)
+    for k, v in enumerate(tour):
+        blue = v in kept
+        color = BLUE if blue and row != 1 else (AMBER if not blue and row != 0 else GREY)
+        ax.add_patch(plt.Rectangle((k - 0.46, y - 0.38), 0.92, 0.76, color=color, alpha=0.55, lw=0))
+        ax.text(k, y, v, ha="center", va="center", color=INK)
+ax.set(xlim=(-2.6, 8.6), ylim=(-2.9, 0.5), aspect="equal")
+ax.axis("off")
+plt.show()
+```
+
+The places where the two parts meet are a problem. There the child gets new connections that neither parent had, and most of them are bad. So before a child joins the population, we clean it up: starting from the new connections, we apply reversals that shorten the route until none is left that helps. To save time, we only try to connect a city to one of its 8 nearest neighbours. Combining a genetic algorithm with such a local search is a well-known recipe for this problem [@freisleben1996genetic].
+
+### The algorithm
+
+We start with 30 random routes, all cleaned up. In every round, two random parents get a child. It replaces the worse of the two, but only if it is shorter and no other route in the population has the same length. This last rule keeps the population from filling up with copies of one route.
+
+```{python}
+#| output: false
+
+
+def clean_up(tour, D, near, dirty):
+    """Apply improving reversals, starting from the cities in `dirty`."""
+    n = len(tour)
+    pos = [0] * n
+    for k, v in enumerate(tour):
+        pos[v] = k
+    queue, queued = list(dirty), set(dirty)
+
+    def improve(a):
+        for side in (1, -1):  # replace the connection after or before city a
+            b = tour[(pos[a] + side) % n]
+            for c in near[a]:
+                gain = D[a][b] - D[a][c]
+                if gain <= 0:
+                    break
+                d = tour[(pos[c] + side) % n]
+                if gain + D[c][d] - D[b][d] > 0:
+                    i, j = (pos[b], pos[c]) if side == 1 else (pos[a], pos[d])
+                    if i > j:  # reverse the other part of the round trip instead
+                        i, j = j + 1, i - 1
+                    tour[i:j + 1] = tour[i:j + 1][::-1]
+                    for k in range(i, j + 1):
+                        pos[tour[k]] = k
+                    return b, c, d
+        return None
+
+    while queue:
+        a = queue.pop()
+        queued.discard(a)
+        while (changed := improve(a)) is not None:
+            for v in changed:
+                if v not in queued:
+                    queued.add(v)
+                    queue.append(v)
+    return tour
+
+
+def new_cities(child, p1, p2):
+    """Cities whose connection to the previous city exists in neither parent."""
+    known = {frozenset(e) for p in (p1, p2) for e in zip(p, p[1:] + p[:1])}
+    return [w for v, w in zip(child[-1:] + child, child) if frozenset((v, w)) not in known]
+
+
+near = [sorted((j for j in range(n) if j != i), key=D[i].__getitem__)[:8] for i in range(n)]
+```
+
+```{python}
+#| echo: true
+#| output: false
+
+
+def crossover(p1, p2, rng):
+    i, j = sorted(rng.sample(range(len(p1)), 2))
+    kept = p1[i:j]
+    inside = set(kept)
+    rest = [city for city in p2 if city not in inside]
+    return rest[:i] + kept + rest[i:]
+
+
+def genetic(D, near, children, size=30, seed=0):
+    rng = random.Random(seed)
+    n = len(D)
+    population = []
+    for _ in range(size):
+        tour = clean_up(rng.sample(range(n), n), D, near, range(n))
+        population.append((length(tour, D), tour))
+    best = [min(population)[0]]
+    for _ in range(children):
+        a, b = rng.sample(range(size), 2)
+        p1, p2 = population[a][1], population[b][1]
+        child = crossover(p1, p2, rng)
+        child = clean_up(child, D, near, new_cities(child, p1, p2))
+        new = length(child, D)
+        worse = max(a, b, key=lambda k: population[k][0])
+        if new < population[worse][0] and all(new != old for old, _ in population):
+            population[worse] = (new, child)
+        best.append(min(best[-1], new))
+    return min(population)[1], best
+```
+
+::: {#fig-video-genetic}
+```{=html}
+<video width="100%" autoplay muted loop playsinline controls>
+  <source src="genetic.webm" type="video/webm">
+</video>
+```
+
+The best route in the population over 6,000 children. Connections that are missing from the final route are red.
+:::
+
+The first best route already looks reasonable, because every route has been cleaned up. What is left are many small mistakes spread over the whole map. Different routes make different mistakes, and by combining them the population gets rid of one after the other.
+
+### Is it the genes?
+
+Before we praise evolution, we should check what the clean-up does on its own. We compare against two methods that use the same clean-up but no crossover:
+
+-   **Restarts**: clean up a new random route every time and keep the best one.
+-   **One route with kicks**: keep a single route, exchange two short neighbouring stretches at a random place, clean up, and keep the result if it is not longer.
+
+```{python}
+#| label: fig-genetic
+#| fig-cap: "Gap to the shortest route against the number of clean-ups, for three methods that share the same clean-up. Averages over five random starts."
+
+
+def restarts(rounds, seed):
+    rng, best = random.Random(seed), [math.inf]
+    for _ in range(rounds):
+        best.append(min(best[-1], length(clean_up(rng.sample(range(n), n), D, near, range(n)), D)))
+    return None, best[1:]
+
+
+def kicks(rounds, seed):
+    rng = random.Random(seed)
+    tour = clean_up(rng.sample(range(n), n), D, near, range(n))
+    best = [length(tour, D)]
+    for _ in range(rounds):
+        s = rng.randrange(n)
+        t = tour[s:] + tour[:s]
+        i, j, k = sorted(rng.sample(range(1, 60), 3))
+        new = t[:i] + t[j:k] + t[i:j] + t[k:]
+        new = clean_up(new, D, near, new_cities(new, tour, tour))
+        value = length(new, D)
+        if value <= best[-1]:
+            tour = new
+        best.append(min(best[-1], value))
+    return tour, best
+
+
+rounds, seeds = 6_000, range(5)
+methods = {"restarts": RED, "genetic algorithm": BLUE, "one route with kicks": TEAL}
+jobs = [(restarts, (rounds, s)) for s in seeds]
+jobs += [(genetic, (D, near, rounds, 30, s)) for s in seeds]
+jobs += [(kicks, (rounds, s)) for s in seeds]
+out = parallel(jobs)
+curves = {name: np.array([gap(np.array(best[-rounds:])) for _, best in out[5 * k:5 * k + 5]])
+          for k, name in enumerate(methods)}
+for tour, _ in out[5:]:
+    assert sorted(tour) == list(range(n))
+
+fig, ax = plt.subplots(figsize=(7.5, 3.8))
+x = np.arange(1, rounds + 1)
+for (name, curve), color in zip(curves.items(), methods.values()):
+    ax.plot(x, curve.mean(axis=0), color=color, lw=1.8, label=name)
+ax.set(xscale="log", yscale="log", xlabel="number of clean-ups", ylabel="gap to the shortest route",
+       xlim=(10, rounds), ylim=(0.5, 30))
+ax.set_yticks([1, 3, 10, 30], ["1%", "3%", "10%", "30%"])
+ax.set_xticks([10, 100, 1000], ["10", "100", "1,000"])
+ax.minorticks_off()
+ax.legend(loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+end = {name: curve[:, -1].mean() for name, curve in curves.items()}
+Markdown(
+    f"After {rounds:,} clean-ups, the genetic algorithm is only {end['genetic algorithm']:.1f}% above the shortest route on "
+    f"average. Restarts are stuck at {end['restarts']:.0f}%, so the clean-up alone does not explain it. "
+    f"What a route has already learned is worth keeping, and starting from scratch throws it away."
+)
+```
+
+```{python}
+Markdown(
+    f"Still, we do not need a population to build on good routes. A single route with random kicks gets to {end['one route with kicks']:.1f}%, "
+    f"which is just as good, and it is simpler. On this problem, the clean-up and the habit of building on good "
+    f"routes do most of the work. The biology is optional."
+)
+```
+
+The comparison with annealing needs some care too. The genetic algorithm gets much closer to the shortest route, but it also knows more: its clean-up looks at nearest neighbours, while our annealing proposes completely random reversals. Much better crossovers exist as well. The one by @nagata2013powerful is built entirely around connections, and it belongs to some of the best heuristics known for this problem.
+
+## Conclusion
+
+Simulated annealing accepts longer routes on purpose and does so less and less as it cools. The proof that it finds the shortest route needs a cooling schedule nobody can afford, so in practice it is a heuristic. The genetic algorithm combines good routes instead, and together with a local search it came within about a percent of the optimum. Both work for the same reason: they change a few connections at a time and keep the rest. On these cities, getting that right mattered more than the choice between physics and biology.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

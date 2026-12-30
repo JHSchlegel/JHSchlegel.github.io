@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Jan Schlegel">
+<meta name="dcterms.date" content="2025-09-14">
+<meta name="description" content="Two classic heuristics, one borrowed from physics and one from biology, look for the shortest route through 532 US cities.">
+
+<title>The Travelling Salesman: Simulated Annealing and Genetic Algorithms – Jan Schlegel</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../logo.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-76fa0636f8f0471db87466b1bb44c0ae.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-9ab753d06a0306e5d56ba3daf0365a51.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-bc189f3c54893db4434791ac7fdef7df.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-9ab753d06a0306e5d56ba3daf0365a51.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<meta name="color-scheme" content="dark light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="The Travelling Salesman: Simulated Annealing and Genetic Algorithms – Jan Schlegel">
+<meta property="og:description" content="Two classic heuristics, one borrowed from physics and one from biology, look for the shortest route through 532 US cities.">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="The Travelling Salesman: Simulated Annealing and Genetic Algorithms – Jan Schlegel">
+<meta name="twitter:description" content="Two classic heuristics, one borrowed from physics and one from biology, look for the shortest route through 532 US cities.">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../profile.jpg" alt="Jan Schlegel" class="navbar-logo light-content">
+    <img src="../../profile.jpg" alt="Jan Schlegel" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Jan Schlegel</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../photography.html"> 
+<span class="menu-text">Photography</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../CV_Academic.pdf"> 
+<span class="menu-text">CV</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/JHSchlegel"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jan-heinrich-schlegel/"> <i class="bi bi-linkedin" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">The Travelling Salesman: Simulated Annealing and Genetic Algorithms</h1>
+                  <div>
+        <div class="description">
+          Two classic heuristics, one borrowed from physics and one from biology, look for the shortest route through 532 US cities.
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">Statistics</div>
+                <div class="quarto-category">Optimization</div>
+              </div>
+                  </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta">
+
+      <div>
+      <div class="quarto-title-meta-heading">Author</div>
+      <div class="quarto-title-meta-contents">
+               <p>Jan Schlegel </p>
+            </div>
+    </div>
+      
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">September 14, 2025</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  <div>
+    <div class="abstract">
+      <div class="block-title">Abstract</div>
+      Simulated annealing and genetic algorithms search for good solutions where trying everything is hopeless. This post explains how both work, implements them, and measures how close they get to the shortest route through 532 US cities.
+    </div>
+  </div>
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#too-many-routes" id="toc-too-many-routes" class="nav-link active" data-scroll-target="#too-many-routes"><span class="header-section-number">1</span> Too Many Routes</a></li>
+  <li><a href="#sampling-routes" id="toc-sampling-routes" class="nav-link" data-scroll-target="#sampling-routes"><span class="header-section-number">2</span> Sampling Routes</a></li>
+  <li><a href="#from-sampling-to-optimization" id="toc-from-sampling-to-optimization" class="nav-link" data-scroll-target="#from-sampling-to-optimization"><span class="header-section-number">3</span> From Sampling to Optimization</a>
+  <ul class="collapse">
+  <li><a href="#what-theory-promises" id="toc-what-theory-promises" class="nav-link" data-scroll-target="#what-theory-promises"><span class="header-section-number">3.1</span> What theory promises</a></li>
+  </ul></li>
+  <li><a href="#the-move-matters" id="toc-the-move-matters" class="nav-link" data-scroll-target="#the-move-matters"><span class="header-section-number">4</span> The Move Matters</a></li>
+  <li><a href="#genetic-algorithms" id="toc-genetic-algorithms" class="nav-link" data-scroll-target="#genetic-algorithms"><span class="header-section-number">5</span> Genetic Algorithms</a>
+  <ul class="collapse">
+  <li><a href="#what-should-a-child-inherit" id="toc-what-should-a-child-inherit" class="nav-link" data-scroll-target="#what-should-a-child-inherit"><span class="header-section-number">5.1</span> What should a child inherit?</a></li>
+  <li><a href="#the-algorithm" id="toc-the-algorithm" class="nav-link" data-scroll-target="#the-algorithm"><span class="header-section-number">5.2</span> The algorithm</a></li>
+  <li><a href="#is-it-the-genes" id="toc-is-it-the-genes" class="nav-link" data-scroll-target="#is-it-the-genes"><span class="header-section-number">5.3</span> Is it the genes?</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">6</span> Conclusion</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<section id="too-many-routes" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="too-many-routes"><span class="header-section-number">1</span> Too Many Routes</h2>
+<p>A salesman has to visit a list of cities and return home. In which order should he visit them to keep the trip as short as possible? For five cities we can try every order. For <span class="math inline">\(n\)</span> cities there are <span class="math inline">\((n-1)!/2\)</span> different round trips, and that number gets out of hand very quickly. With the 532 US cities in this post it has more than 1,200 digits.</p>
+<p>This set of cities is a classic test problem. <span class="citation" data-cites="padberg1987optimization">Padberg and Rinaldi (<a href="#ref-padberg1987optimization" role="doc-biblioref">1987</a>)</span> found the shortest route in 1987 and proved that nothing beats it. In the units of the benchmark library TSPLIB <span class="citation" data-cites="reinelt1991tsplib">(<a href="#ref-reinelt1991tsplib" role="doc-biblioref">Reinelt 1991</a>)</span>, its length is 27,686. So for every route we find, we know exactly how far it is from the best one.</p>
+<p>The obvious approach is to start somewhere and improve. Take a random route, make a small change, keep it if the route gets shorter, and repeat. The small change we use here is to pick a stretch of the route and travel it in the opposite direction <span class="citation" data-cites="croes1958method">(<a href="#ref-croes1958method" role="doc-biblioref">Croes 1958</a>)</span>. This replaces two connections and leaves all others alone, which is just what is needed to remove a crossing.</p>
+<div id="cell-fig-reversal" class="cell" data-execution_count="2">
+<div class="cell-output cell-output-display">
+<div id="fig-reversal" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-reversal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-reversal-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-reversal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Reversing a stretch of the route. The two red connections on the left are replaced by the two on the right, and the crossing disappears. The cities in between are visited in the opposite order.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The trouble with only accepting improvements is that we get stuck. Sooner or later no reversal makes the route shorter, even though much better routes exist. To reach them we would have to make the route longer first. Simulated annealing does exactly that, in a controlled way.</p>
+<p>This post grew out of a project for a course on statistical learning theory. The original code is on <a href="https://github.com/JHSchlegel/StatisticalLearningTheory"><i class="bi bi-github"></i> GitHub</a>.</p>
+</section>
+<section id="sampling-routes" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sampling-routes"><span class="header-section-number">2</span> Sampling Routes</h2>
+<p>Instead of asking for the best route, let us first ask for a <em>random</em> one, but with a preference for short routes. Write <span class="math inline">\(L(x)\)</span> for the length of a route <span class="math inline">\(x\)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Definition (Boltzmann distribution)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>For a <strong>temperature</strong> <span class="math inline">\(T &gt; 0\)</span>, the Boltzmann distribution on the set <span class="math inline">\(\mathcal{X}\)</span> of all routes is</p>
+<p><span class="math display">\[
+p_T(x) = \frac{1}{Z_T} \, e^{-L(x)/T}, \qquad Z_T = \sum_{x \in \mathcal{X}} e^{-L(x)/T} .
+\]</span></p>
+</div>
+</div>
+<p>The name comes from physics, where <span class="math inline">\(L\)</span> is the energy of a system. The temperature decides how much length matters. If <span class="math inline">\(T\)</span> is large, all routes are almost equally likely. If <span class="math inline">\(T\)</span> is small, a slightly longer route is already much less likely.</p>
+<p>We cannot compute <span class="math inline">\(Z_T\)</span>, because it is a sum over all routes. The Metropolis-Hastings algorithm <span class="citation" data-cites="metropolis1953equation hastings1970monte">(<a href="#ref-metropolis1953equation" role="doc-biblioref">Metropolis et al. 1953</a>; <a href="#ref-hastings1970monte" role="doc-biblioref">Hastings 1970</a>)</span> does not need it. It walks from route to route. In every step it proposes a new route <span class="math inline">\(y\)</span> with probability <span class="math inline">\(q(x, y)\)</span>, where <span class="math inline">\(x\)</span> is the current one, and then decides whether to go there.</p>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Algorithm (Metropolis-Hastings)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="line-block"><strong>Input:</strong> temperature <span class="math inline">\(T &gt; 0\)</span>, proposal <span class="math inline">\(q\)</span>, number of steps <span class="math inline">\(N\)</span><br>
+Choose a route <span class="math inline">\(x_0\)</span> arbitrarily<br>
+<strong>for</strong> <span class="math inline">\(t = 0, \ldots, N - 1\)</span> <strong>do</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(y \leftarrow\)</span> sample from <span class="math inline">\(q(x_t, \cdot)\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(u \leftarrow\)</span> sample from <span class="math inline">\(\text{Uniform}[0, 1]\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(a \leftarrow \min\Bigl\{1, \, \frac{q(y, x_t)}{q(x_t, y)} \, e^{-(L(y) - L(x_t))/T}\Bigr\}\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>if</strong> <span class="math inline">\(u \leq a\)</span> <strong>then</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(x_{t+1} \leftarrow y\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>else</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(x_{t+1} \leftarrow x_t\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>end if</strong><br>
+<strong>end for</strong><br>
+<strong>return</strong> <span class="math inline">\(x_0, \ldots, x_N\)</span></div>
+</div>
+</div>
+<p>Our proposal is to reverse a randomly chosen stretch of the route. Reversing the same stretch again brings us back, so <span class="math inline">\(q(x, y) = q(y, x)\)</span> and the ratio of the proposals is one. What remains is the acceptance probability of the original Metropolis algorithm,</p>
+<p><span id="eq-accept"><span class="math display">\[
+a(x, y) = \min\bigl\{1, \, e^{-(L(y) - L(x))/T}\bigr\} .
+\tag{1}\]</span></span></p>
+<p>Shorter routes are always accepted. Longer ones are accepted sometimes, and less often the longer they are. Only the difference <span class="math inline">\(L(y) - L(x)\)</span> enters, and since a reversal replaces two connections, it takes four distances to compute it, no matter how many cities there are.</p>
+<div class="proposition callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition: Detailed balance
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(q(x, y)\)</span> be the probability of proposing <span class="math inline">\(y\)</span> from <span class="math inline">\(x\)</span>, and suppose <span class="math inline">\(q(x, y) = q(y, x)\)</span>. Then the transition probabilities <span class="math inline">\(P(x, y)\)</span> of the Metropolis algorithm satisfy</p>
+<p><span class="math display">\[
+p_T(x) \, P(x, y) = p_T(y) \, P(y, x) \quad \text{for all } x, y \in \mathcal{X},
+\]</span></p>
+<p>and <span class="math inline">\(p_T\)</span> is a stationary distribution: if <span class="math inline">\(x\)</span> is drawn from <span class="math inline">\(p_T\)</span>, so is the next route.</p>
+</div>
+</div>
+<div class="proof-box callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proof
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For <span class="math inline">\(x = y\)</span> there is nothing to show. For <span class="math inline">\(x \neq y\)</span> we have <span class="math inline">\(P(x, y) = q(x, y) \, a(x, y)\)</span>, and</p>
+<p><span class="math display">\[
+p_T(x) \, a(x, y) = \frac{1}{Z_T} \min\bigl\{ e^{-L(x)/T}, \, e^{-L(y)/T} \bigr\} .
+\]</span></p>
+<p>The right-hand side does not change if we swap <span class="math inline">\(x\)</span> and <span class="math inline">\(y\)</span>. Since <span class="math inline">\(q\)</span> is symmetric too, detailed balance follows. Summing it over <span class="math inline">\(x\)</span> gives</p>
+<p><span class="math display">\[
+\sum_{x} p_T(x) \, P(x, y) = p_T(y) \sum_{x} P(y, x) = p_T(y) ,
+\]</span></p>
+<p>which says that <span class="math inline">\(p_T\)</span> is stationary.</p>
+</div>
+</div>
+</div>
+<p>Reversals can turn any route into any other, and some proposals are rejected, so the chain does not run in a fixed cycle. Together this means that the distribution of the current route converges to <span class="math inline">\(p_T\)</span> from any starting point.</p>
+<p>With 7 cities there are only 360 routes, so we can compute <span class="math inline">\(p_T\)</span> exactly and check.</p>
+<div id="cell-fig-small" class="cell" data-execution_count="3">
+<div class="cell-output cell-output-display">
+<div id="fig-small" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-small-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-small-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-small-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: All 360 round trips through 7 random cities, sorted from shortest to longest, at a high and a low temperature. The dark line is the exact probability of each route. The bars show how often the Metropolis algorithm visited it in 400,000 steps. The colder it is, the more the probability concentrates on the shortest routes.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>On the 532 cities we can no longer list all routes, but we can watch the algorithm at work.</p>
+<div id="fig-video-metropolis" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-video-metropolis-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video width="100%" autoplay="" muted="" loop="" playsinline="" controls="">
+  <source src="metropolis.webm" type="video/webm">
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-video-metropolis-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: The Metropolis algorithm at the constant temperature <span class="math inline">\(T = 30\)</span>, starting from a random route. The animation slows down at the start, where most of the change happens.
+</figcaption>
+</figure>
+</div>
+<p>The worst detours disappear quickly. After that the route keeps changing, but it no longer gets much shorter. This is not a failure: the algorithm is sampling from <span class="math inline">\(p_T\)</span>, and at this temperature a typical route is still about 50% too long.</p>
+</section>
+<section id="from-sampling-to-optimization" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="from-sampling-to-optimization"><span class="header-section-number">3</span> From Sampling to Optimization</h2>
+<p>The figure already suggests how to use this for optimization: make it cold.</p>
+<div class="proposition callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proposition: Low temperatures
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(\mathcal{X}^*\)</span> be the set of shortest routes. Then <span class="math inline">\(p_T(\mathcal{X}^*) \to 1\)</span> as <span class="math inline">\(T \to 0\)</span>.</p>
+</div>
+</div>
+<div class="proof-box callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Proof
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(L^*\)</span> be the length of the shortest routes. Multiplying numerator and denominator by <span class="math inline">\(e^{L^*/T}\)</span> gives</p>
+<p><span class="math display">\[
+p_T(\mathcal{X}^*) = \frac{|\mathcal{X}^*|}{|\mathcal{X}^*| + \sum_{x \notin \mathcal{X}^*} e^{-(L(x) - L^*)/T}} .
+\]</span></p>
+<p>Every exponent in the sum is negative, so each of the finitely many terms goes to zero as <span class="math inline">\(T \to 0\)</span>.</p>
+</div>
+</div>
+</div>
+<p>So at a low temperature, a sample from <span class="math inline">\(p_T\)</span> is a very good route. The catch is the time it takes to get such a sample. At a low temperature almost no step to a longer route is accepted, and we are back to the method that gets stuck. At a high temperature the algorithm moves freely, but short routes are nothing special to it.</p>
+<p><strong>Simulated annealing</strong> <span class="citation" data-cites="kirkpatrick1983optimization cerny1985thermodynamical">(<a href="#ref-kirkpatrick1983optimization" role="doc-biblioref">Kirkpatrick et al. 1983</a>; <a href="#ref-cerny1985thermodynamical" role="doc-biblioref">Černý 1985</a>)</span> starts hot and cools down slowly. The name comes from metallurgy, where a metal is heated and then cooled slowly so that its atoms can settle into an ordered state. At each temperature it takes some Metropolis-Hastings steps, then it lowers the temperature and continues from the current route.</p>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Algorithm (Simulated annealing)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<div class="line-block"><strong>Input:</strong> temperatures <span class="math inline">\(T_{\text{start}} &gt; T_{\text{end}} &gt; 0\)</span>, proposal <span class="math inline">\(q\)</span>, steps per temperature <span class="math inline">\(N\)</span>, function <span class="math inline">\(\textit{reduce}\)</span><br>
+Choose a route <span class="math inline">\(x\)</span> arbitrarily<br>
+<span class="math inline">\(T \leftarrow T_{\text{start}}\)</span><br>
+<strong>while</strong> <span class="math inline">\(T &gt; T_{\text{end}}\)</span> <strong>do</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>for</strong> <span class="math inline">\(t = 1, \ldots, N\)</span> <strong>do</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(y \leftarrow\)</span> sample from <span class="math inline">\(q(x, \cdot)\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(u \leftarrow\)</span> sample from <span class="math inline">\(\text{Uniform}[0, 1]\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(a \leftarrow \min\Bigl\{1, \, \frac{q(y, x)}{q(x, y)} \, e^{-(L(y) - L(x))/T}\Bigr\}\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>if</strong> <span class="math inline">\(u \leq a\)</span> <strong>then</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(x \leftarrow y\)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>end if</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<strong>end for</strong><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="math inline">\(T \leftarrow \textit{reduce}(T)\)</span><br>
+<strong>end while</strong><br>
+<strong>return</strong> <span class="math inline">\(x\)</span></div>
+</div>
+</div>
+<p>A common choice for <span class="math inline">\(\textit{reduce}\)</span> is to multiply the temperature by a constant factor slightly below one. We do this after every single step, so <span class="math inline">\(N = 1\)</span>. With reversals as the proposal, the code is short:</p>
+<div id="8cf21751" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> math</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> random</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> anneal(D, steps, T_start, T_end, seed<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Simulated annealing with segment reversals. D[a][b] is the distance."""</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> random.Random(seed)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(D)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    tour <span class="op">=</span> <span class="bu">list</span>(<span class="bu">range</span>(n))</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    rng.shuffle(tour)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    T, cooling <span class="op">=</span> T_start, (T_end <span class="op">/</span> T_start) <span class="op">**</span> (<span class="dv">1</span> <span class="op">/</span> steps)</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(steps):</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        i, j <span class="op">=</span> <span class="bu">sorted</span>((<span class="bu">int</span>(rng.random() <span class="op">*</span> n), <span class="bu">int</span>(rng.random() <span class="op">*</span> n)))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        a, b, c, d <span class="op">=</span> tour[i <span class="op">-</span> <span class="dv">1</span>], tour[i], tour[j], tour[(j <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> n]</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> a <span class="op">!=</span> c:  <span class="co"># reversing the whole route changes nothing</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>            delta <span class="op">=</span> D[a][c] <span class="op">+</span> D[b][d] <span class="op">-</span> D[a][b] <span class="op">-</span> D[c][d]</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> delta <span class="op">&lt;=</span> <span class="dv">0</span> <span class="kw">or</span> rng.random() <span class="op">&lt;</span> math.exp(<span class="op">-</span>delta <span class="op">/</span> T):</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>                tour[i:j <span class="op">+</span> <span class="dv">1</span>] <span class="op">=</span> tour[i:j <span class="op">+</span> <span class="dv">1</span>][::<span class="op">-</span><span class="dv">1</span>]</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        T <span class="op">*=</span> cooling</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> tour</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now the temperature falls while the route changes.</p>
+<div id="fig-video-annealing" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-video-annealing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video width="100%" autoplay="" muted="" loop="" playsinline="" controls="">
+  <source src="annealing.webm" type="video/webm">
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-video-annealing-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Simulated annealing on the 532 cities. The route is on the left. On the right, the temperature falls from 100 to 3 (red) and the gap to the shortest route falls with it (blue).
+</figcaption>
+</figure>
+</div>
+<p>The rough shape of the route appears first, while it is still hot. The details are sorted out at the end, when it is cold.</p>
+<p>How does this compare to keeping the temperature constant?</p>
+<div id="cell-fig-temperature" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div id="fig-temperature" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-temperature-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-temperature-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temperature-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Route length over 3 million steps, as the gap to the shortest route. Left: two constant temperatures. Right: cooling from <span class="math inline">\(T = 100\)</span> to <span class="math inline">\(T = 3\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>At <span class="math inline">\(T = 30\)</span> the route stops getting shorter early on, because the algorithm keeps accepting bad steps. At <span class="math inline">\(T = 3\)</span> it gets much further, but then it hardly moves any more. With cooling, the route is far behind for most of the run and overtakes only towards the end.</p>
+<section id="what-theory-promises" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="what-theory-promises"><span class="header-section-number">3.1</span> What theory promises</h3>
+<p>Does annealing find the shortest route? It does if we cool slowly enough. Call a route a <strong>local minimum</strong> if we cannot reach a shorter one without first passing through a longer one. Its <strong>depth</strong> is the extra length we have to accept on the way out.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Theorem <span class="citation" data-cites="hajek1988cooling">(<a href="#ref-hajek1988cooling" role="doc-biblioref">Hajek 1988</a>)</span>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(d^*\)</span> be the largest depth of all local minima that are not shortest routes. With the temperature <span class="math inline">\(T_k = c / \log(k + 1)\)</span> at step <span class="math inline">\(k\)</span>, the probability that the current route is a shortest one converges to 1 <strong>if and only if</strong> <span class="math inline">\(c \geq d^*\)</span>.</p>
+</div>
+</div>
+<p>This is a beautiful result and of little practical use. To cool down to a temperature <span class="math inline">\(T\)</span>, this schedule needs about <span class="math inline">\(e^{c/T}\)</span> steps. Even if the deepest trap were only 100 units deep, less than half a percent of the shortest route, reaching <span class="math inline">\(T = 5\)</span> would take <span class="math inline">\(e^{20}\)</span> steps, which is almost 500 million. With a depth of 500 it would be <span class="math inline">\(e^{100}\)</span>. Everybody cools faster than that, and gives up the guarantee.</p>
+</section>
+</section>
+<section id="the-move-matters" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="the-move-matters"><span class="header-section-number">4</span> The Move Matters</h2>
+<p>So far we have only reversed stretches of the route. The theory does not ask for this. Any symmetric move that can reach every route would do. Two others come to mind:</p>
+<ul>
+<li><strong>Swap neighbours</strong>: exchange two cities that come right after each other in the route.</li>
+<li><strong>Swap any two</strong>: exchange two cities anywhere in the route.</li>
+</ul>
+<p>All three moves have the same stationary distribution. In practice they could hardly be more different. Here is what the two swaps give us after 3 million steps.</p>
+<div id="cell-fig-swaps" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div id="fig-swaps" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-swaps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-swaps-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-swaps-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Routes after 3 million steps of simulated annealing with the two kinds of swaps. The starting temperature is the best of 100, 300 and 1,000. The percentages are the gap to the shortest route.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Swapping neighbours is itself a reversal, of a stretch of only two cities. It is a small change, but too small. A city that sits in the wrong part of the route has to travel there one position at a time, and almost every step along the way makes the route longer.</p>
+<p>Swapping any two cities has the opposite problem. It replaces four connections instead of two. Once the route is reasonably good, putting two cities in each other’s place nearly always makes it worse, so hardly any proposal is accepted.</p>
+<p>A reversal can change the order of hundreds of cities and still only touch two connections. It is a big step in the space of routes and a small step in length.</p>
+<p>With the same number of steps, this got us within 5% of the shortest route, as we saw in <a href="#fig-video-annealing" class="quarto-xref">Figure&nbsp;4</a>.</p>
+</section>
+<section id="genetic-algorithms" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="genetic-algorithms"><span class="header-section-number">5</span> Genetic Algorithms</h2>
+<p>Annealing follows a single route. A <strong>genetic algorithm</strong> <span class="citation" data-cites="holland1992adaptation">(<a href="#ref-holland1992adaptation" role="doc-biblioref">Holland 1992</a>)</span> keeps a whole population of them and borrows its idea from evolution: combine two good routes into a new one, and let the short ones survive.</p>
+<section id="what-should-a-child-inherit" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="what-should-a-child-inherit"><span class="header-section-number">5.1</span> What should a child inherit?</h3>
+<p>The key step is the <strong>crossover</strong>, which builds a child from two parents. For routes it takes some care. If we simply glue the first half of one parent to the second half of the other, some cities appear twice and others not at all. And as we saw in the last sections, what makes a route good is which cities are connected. A useful crossover should pass on connections.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Definition (Order crossover)
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Given two parent routes, copy a random stretch from the first parent to the same positions in the child. Fill the remaining positions with the missing cities, in the order in which they appear in the second parent.</p>
+</div>
+</div>
+<p>This is a slightly simplified version of the crossover by <span class="citation" data-cites="davis1985applying">Davis (<a href="#ref-davis1985applying" role="doc-biblioref">1985</a>)</span>. The child is always a valid route. It keeps all connections inside the copied stretch, and many of those from the second parent.</p>
+<div id="cell-fig-crossover" class="cell" data-execution_count="8">
+<div class="cell-output cell-output-display">
+<div id="fig-crossover" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-crossover-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-crossover-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-crossover-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Order crossover for nine cities. The child takes the blue stretch from parent 1 and the other cities in the order of parent 2.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The places where the two parts meet are a problem. There the child gets new connections that neither parent had, and most of them are bad. So before a child joins the population, we clean it up: starting from the new connections, we apply reversals that shorten the route until none is left that helps. To save time, we only try to connect a city to one of its 8 nearest neighbours. Combining a genetic algorithm with such a local search is a well-known recipe for this problem <span class="citation" data-cites="freisleben1996genetic">(<a href="#ref-freisleben1996genetic" role="doc-biblioref">Freisleben and Merz 1996</a>)</span>.</p>
+</section>
+<section id="the-algorithm" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="the-algorithm"><span class="header-section-number">5.2</span> The algorithm</h3>
+<p>We start with 30 random routes, all cleaned up. In every round, two random parents get a child. It replaces the worse of the two, but only if it is shorter and no other route in the population has the same length. This last rule keeps the population from filling up with copies of one route.</p>
+<div id="a9787276" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> crossover(p1, p2, rng):</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    i, j <span class="op">=</span> <span class="bu">sorted</span>(rng.sample(<span class="bu">range</span>(<span class="bu">len</span>(p1)), <span class="dv">2</span>))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    kept <span class="op">=</span> p1[i:j]</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    inside <span class="op">=</span> <span class="bu">set</span>(kept)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    rest <span class="op">=</span> [city <span class="cf">for</span> city <span class="kw">in</span> p2 <span class="cf">if</span> city <span class="kw">not</span> <span class="kw">in</span> inside]</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> rest[:i] <span class="op">+</span> kept <span class="op">+</span> rest[i:]</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> genetic(D, near, children, size<span class="op">=</span><span class="dv">30</span>, seed<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> random.Random(seed)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">len</span>(D)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    population <span class="op">=</span> []</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(size):</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        tour <span class="op">=</span> clean_up(rng.sample(<span class="bu">range</span>(n), n), D, near, <span class="bu">range</span>(n))</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        population.append((length(tour, D), tour))</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    best <span class="op">=</span> [<span class="bu">min</span>(population)[<span class="dv">0</span>]]</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(children):</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        a, b <span class="op">=</span> rng.sample(<span class="bu">range</span>(size), <span class="dv">2</span>)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        p1, p2 <span class="op">=</span> population[a][<span class="dv">1</span>], population[b][<span class="dv">1</span>]</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        child <span class="op">=</span> crossover(p1, p2, rng)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        child <span class="op">=</span> clean_up(child, D, near, new_cities(child, p1, p2))</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        new <span class="op">=</span> length(child, D)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        worse <span class="op">=</span> <span class="bu">max</span>(a, b, key<span class="op">=</span><span class="kw">lambda</span> k: population[k][<span class="dv">0</span>])</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> new <span class="op">&lt;</span> population[worse][<span class="dv">0</span>] <span class="kw">and</span> <span class="bu">all</span>(new <span class="op">!=</span> old <span class="cf">for</span> old, _ <span class="kw">in</span> population):</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>            population[worse] <span class="op">=</span> (new, child)</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        best.append(<span class="bu">min</span>(best[<span class="op">-</span><span class="dv">1</span>], new))</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">min</span>(population)[<span class="dv">1</span>], best</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="fig-video-genetic" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-video-genetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<video width="100%" autoplay="" muted="" loop="" playsinline="" controls="">
+  <source src="genetic.webm" type="video/webm">
+</video>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-video-genetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: The best route in the population over 6,000 children. Connections that are missing from the final route are red.
+</figcaption>
+</figure>
+</div>
+<p>The first best route already looks reasonable, because every route has been cleaned up. What is left are many small mistakes spread over the whole map. Different routes make different mistakes, and by combining them the population gets rid of one after the other.</p>
+</section>
+<section id="is-it-the-genes" class="level3" data-number="5.3">
+<h3 data-number="5.3" class="anchored" data-anchor-id="is-it-the-genes"><span class="header-section-number">5.3</span> Is it the genes?</h3>
+<p>Before we praise evolution, we should check what the clean-up does on its own. We compare against two methods that use the same clean-up but no crossover:</p>
+<ul>
+<li><strong>Restarts</strong>: clean up a new random route every time and keep the best one.</li>
+<li><strong>One route with kicks</strong>: keep a single route, exchange two short neighbouring stretches at a random place, clean up, and keep the result if it is not longer.</li>
+</ul>
+<div id="cell-fig-genetic" class="cell" data-execution_count="11">
+<div class="cell-output cell-output-display">
+<div id="fig-genetic" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-genetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="index_files/figure-html/fig-genetic-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-genetic-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9: Gap to the shortest route against the number of clean-ups, for three methods that share the same clean-up. Averages over five random starts.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="1f6cbb89" class="cell" data-execution_count="12">
+<div class="cell-output cell-output-display cell-output-markdown" data-execution_count="12">
+<p>After 6,000 clean-ups, the genetic algorithm is only 0.8% above the shortest route on average. Restarts are stuck at 4%, so the clean-up alone does not explain it. What a route has already learned is worth keeping, and starting from scratch throws it away.</p>
+</div>
+</div>
+<div id="39eec28e" class="cell" data-execution_count="13">
+<div class="cell-output cell-output-display cell-output-markdown" data-execution_count="13">
+<p>Still, we do not need a population to build on good routes. A single route with random kicks gets to 0.9%, which is just as good, and it is simpler. On this problem, the clean-up and the habit of building on good routes do most of the work. The biology is optional.</p>
+</div>
+</div>
+<p>The comparison with annealing needs some care too. The genetic algorithm gets much closer to the shortest route, but it also knows more: its clean-up looks at nearest neighbours, while our annealing proposes completely random reversals. Much better crossovers exist as well. The one by <span class="citation" data-cites="nagata2013powerful">Nagata and Kobayashi (<a href="#ref-nagata2013powerful" role="doc-biblioref">2013</a>)</span> is built entirely around connections, and it belongs to some of the best heuristics known for this problem.</p>
+</section>
+</section>
+<section id="conclusion" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">6</span> Conclusion</h2>
+<p>Simulated annealing accepts longer routes on purpose and does so less and less as it cools. The proof that it finds the shortest route needs a cooling schedule nobody can afford, so in practice it is a heuristic. The genetic algorithm combines good routes instead, and together with a local search it came within about a percent of the optimum. Both work for the same reason: they change a few connections at a time and keep the rest. On these cities, getting that right mattered more than the choice between physics and biology.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-cerny1985thermodynamical" class="csl-entry" role="listitem">
+Černý, V. 1985. <span>“Thermodynamical Approach to the Traveling Salesman Problem: An Efficient Simulation Algorithm.”</span> <em>Journal of Optimization Theory and Applications</em> 45 (1): 41–51.
+</div>
+<div id="ref-croes1958method" class="csl-entry" role="listitem">
+Croes, G. A. 1958. <span>“A Method for Solving Traveling-Salesman Problems.”</span> <em>Operations Research</em> 6 (6): 791–812.
+</div>
+<div id="ref-davis1985applying" class="csl-entry" role="listitem">
+Davis, Lawrence. 1985. <span>“Applying Adaptive Algorithms to Epistatic Domains.”</span> <em>Proceedings of the 9th International Joint Conference on Artificial Intelligence</em>, 162–64.
+</div>
+<div id="ref-freisleben1996genetic" class="csl-entry" role="listitem">
+Freisleben, Bernd, and Peter Merz. 1996. <span>“A Genetic Local Search Algorithm for Solving Symmetric and Asymmetric Traveling Salesman Problems.”</span> <em>Proceedings of IEEE International Conference on Evolutionary Computation</em>, 616–21.
+</div>
+<div id="ref-hajek1988cooling" class="csl-entry" role="listitem">
+Hajek, Bruce. 1988. <span>“Cooling Schedules for Optimal Annealing.”</span> <em>Mathematics of Operations Research</em> 13 (2): 311–29.
+</div>
+<div id="ref-hastings1970monte" class="csl-entry" role="listitem">
+Hastings, W. K. 1970. <span>“Monte Carlo Sampling Methods Using Markov Chains and Their Applications.”</span> <em>Biometrika</em> 57 (1): 97–109.
+</div>
+<div id="ref-holland1992adaptation" class="csl-entry" role="listitem">
+Holland, John H. 1992. <em>Adaptation in Natural and Artificial Systems</em>. MIT Press.
+</div>
+<div id="ref-kirkpatrick1983optimization" class="csl-entry" role="listitem">
+Kirkpatrick, S., C. D. Gelatt, and M. P. Vecchi. 1983. <span>“Optimization by Simulated Annealing.”</span> <em>Science</em> 220 (4598): 671–80.
+</div>
+<div id="ref-metropolis1953equation" class="csl-entry" role="listitem">
+Metropolis, Nicholas, Arianna W. Rosenbluth, Marshall N. Rosenbluth, Augusta H. Teller, and Edward Teller. 1953. <span>“Equation of State Calculations by Fast Computing Machines.”</span> <em>The Journal of Chemical Physics</em> 21 (6): 1087–92.
+</div>
+<div id="ref-nagata2013powerful" class="csl-entry" role="listitem">
+Nagata, Yuichi, and Shigenobu Kobayashi. 2013. <span>“A Powerful Genetic Algorithm Using Edge Assembly Crossover for the Traveling Salesman Problem.”</span> <em>INFORMS Journal on Computing</em> 25 (2): 346–63.
+</div>
+<div id="ref-padberg1987optimization" class="csl-entry" role="listitem">
+Padberg, M., and G. Rinaldi. 1987. <span>“Optimization of a 532-City Symmetric Traveling Salesman Problem by Branch and Cut.”</span> <em>Operations Research Letters</em> 6 (1): 1–7.
+</div>
+<div id="ref-reinelt1991tsplib" class="csl-entry" role="listitem">
+Reinelt, Gerhard. 1991. <span>“<span>TSPLIB</span>—a Traveling Salesman Problem Library.”</span> <em>ORSA Journal on Computing</em> 3 (4): 376–84.
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+/* ============================================================
+   Dark / light mode icon for Quarto's color-scheme toggle.
+   Quarto ships the toggle with an empty <i class="bi">; this adds
+   a Bootstrap-Icons glyph and swaps it whenever the scheme changes:
+       light mode  ->  bi-moon-stars   (click to go dark)
+       dark  mode  ->  bi-sun          (click to go light)
+   Quarto marks the toggle with the class `alternate` while dark.
+   ============================================================ */
+(function () {
+  function apply() {
+    document.querySelectorAll(".quarto-color-scheme-toggle").forEach(function (toggle) {
+      var icon = toggle.querySelector(".bi");
+      if (!icon) return;
+      var dark = toggle.classList.contains("alternate");
+      icon.classList.remove("bi-sun", "bi-moon-stars");
+      icon.classList.add(dark ? "bi-sun" : "bi-moon-stars");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    apply();
+    document.querySelectorAll(".quarto-color-scheme-toggle").forEach(function (toggle) {
+      new MutationObserver(apply).observe(toggle, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+    });
+  });
+})();
+</script>
+<script>
+/* ============================================================
+   Lightbox — full-screen image viewer with prev/next navigation.
+   Targets content images (photography albums + blog figures/plots)
+   inside the main document, excluding the portrait, navbar logo,
+   listing thumbnails, and images that are already links.
+   Wired site-wide via include-after-body in _quarto.yml.
+   ============================================================ */
+(function () {
+  document.addEventListener("DOMContentLoaded", function () {
+    function eligible(img) {
+      if (!img.closest("#quarto-document-content")) return false;
+      if (img.closest(".jhs-hero")) return false;
+      if (img.closest(".navbar")) return false;
+      if (img.closest(".quarto-listing")) return false;
+      if (img.closest("a")) return false;
+      return true;
+    }
+
+    var items = Array.prototype.filter.call(
+      document.querySelectorAll("#quarto-document-content img"), eligible
+    );
+    if (!items.length) return;
+
+    var current = 0;
+    var lastFocus = null;
+
+    // ---- Build the overlay once ----
+    var lb = document.createElement("div");
+    lb.className = "jhs-lb";
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-modal", "true");
+    lb.setAttribute("aria-label", "Image viewer");
+    lb.hidden = true;
+    lb.innerHTML =
+      '<button class="jhs-lb-close" aria-label="Close (Esc)"><i class="bi bi-x-lg"></i></button>' +
+      '<button class="jhs-lb-prev" aria-label="Previous image"><i class="bi bi-chevron-left"></i></button>' +
+      '<figure class="jhs-lb-figure"><img class="jhs-lb-img" alt=""><figcaption class="jhs-lb-caption"></figcaption></figure>' +
+      '<button class="jhs-lb-next" aria-label="Next image"><i class="bi bi-chevron-right"></i></button>' +
+      '<div class="jhs-lb-counter"></div>';
+    document.body.appendChild(lb);
+
+    var imgEl = lb.querySelector(".jhs-lb-img");
+    var capEl = lb.querySelector(".jhs-lb-caption");
+    var counterEl = lb.querySelector(".jhs-lb-counter");
+    var prevBtn = lb.querySelector(".jhs-lb-prev");
+    var nextBtn = lb.querySelector(".jhs-lb-next");
+    var closeBtn = lb.querySelector(".jhs-lb-close");
+    var figEl = lb.querySelector(".jhs-lb-figure");
+
+    var single = items.length < 2;
+    prevBtn.style.display = single ? "none" : "";
+    nextBtn.style.display = single ? "none" : "";
+    counterEl.style.display = single ? "none" : "";
+
+    function show(i) {
+      current = (i + items.length) % items.length;
+      var img = items[current];
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
+      var alt = img.getAttribute("alt") || "";
+      imgEl.alt = alt;
+      capEl.textContent = alt;
+      capEl.style.display = alt ? "" : "none";
+      counterEl.textContent = (current + 1) + " / " + items.length;
+    }
+    function open(i) {
+      lastFocus = document.activeElement;
+      show(i);
+      lb.hidden = false;
+      document.body.classList.add("jhs-lb-open");
+      closeBtn.focus();
+    }
+    function close() {
+      lb.hidden = true;
+      document.body.classList.remove("jhs-lb-open");
+      imgEl.removeAttribute("src");
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    function next() { show(current + 1); }
+    function prev() { show(current - 1); }
+
+    // ---- Make eligible images clickable ----
+    items.forEach(function (img, i) {
+      img.classList.add("jhs-lb-eligible");
+      img.addEventListener("click", function () { open(i); });
+    });
+
+    // ---- Controls ----
+    closeBtn.addEventListener("click", close);
+    nextBtn.addEventListener("click", function (e) { e.stopPropagation(); next(); });
+    prevBtn.addEventListener("click", function (e) { e.stopPropagation(); prev(); });
+    lb.addEventListener("click", function (e) {
+      if (e.target === lb || e.target === figEl) close();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (lb.hidden) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") prev();
+    });
+  });
+})();
+</script>
+<script>
+/* Keep display formulas inside their column: shrink wide ones down to MIN_SCALE,
+   and let anything still too wide scroll on its own (see "Formulas" in custom.css). */
+(function () {
+  const MIN_SCALE = 0.62;
+  const widths = new WeakMap();
+
+  function fit(el) {
+    if (!el.dataset.fontSize) el.dataset.fontSize = parseFloat(el.style.fontSize) || 100;
+    const base = parseFloat(el.dataset.fontSize);
+    el.style.fontSize = base + "%";
+    const available = el.clientWidth;
+    if (!available) return;
+    let scale = 1;
+    // fonts do not scale perfectly linearly, so correct once more if needed
+    for (let i = 0; i < 3 && el.scrollWidth > available + 1 && scale > MIN_SCALE; i++) {
+      scale = Math.max(MIN_SCALE, scale * (available / el.scrollWidth) * 0.99);
+      el.style.fontSize = base * scale + "%";
+    }
+  }
+
+  // formulas inside a sentence cannot wrap, so the few that exceed the column scroll as well
+  function fitInline() {
+    document.querySelectorAll("main p mjx-container:not([display]), main li mjx-container:not([display])").forEach((el) => {
+      el.classList.remove("jhs-wide-inline");
+      const block = el.closest("p, li");
+      if (block.clientWidth && el.offsetWidth > block.clientWidth) el.classList.add("jhs-wide-inline");
+    });
+  }
+
+  function start() {
+    fitInline();
+    window.addEventListener("resize", fitInline);
+    document.addEventListener("shown.bs.collapse", fitInline);
+
+    // also fires when a collapsed box opens or the phone is rotated
+    const observer = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (widths.get(target) === target.clientWidth) continue;
+        widths.set(target, target.clientWidth);
+        fit(target);
+      }
+    });
+    document.querySelectorAll('mjx-container[display="true"]').forEach((el) => observer.observe(el));
+  }
+
+  window.addEventListener("load", () => {
+    if (window.MathJax && MathJax.startup) MathJax.startup.promise.then(start);
+  });
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/jhschlegel\.github\.io");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 Jan Schlegel</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/JHSchlegel">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/in/jan-heinrich-schlegel/">
+      <i class="bi bi-linkedin" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
