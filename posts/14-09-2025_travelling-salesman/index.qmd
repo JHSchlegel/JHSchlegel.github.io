@@ -8,7 +8,7 @@ description: "Two classic heuristics, one borrowed from physics and one from bio
 abstract: "Simulated annealing and genetic algorithms search for good solutions where trying everything is hopeless. This post explains how both work, implements them, and measures how close they get to the shortest route through 532 US cities."
 author: "Jan Schlegel"
 date: "2025-09-14"
-order: 75
+order: 45
 format:
   html:
     toc: true
