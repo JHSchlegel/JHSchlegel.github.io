@@ -1218,6 +1218,10 @@ The function $V$ is a landscape and the drift points downhill, so the process sp
 
 The Fokker-Planck equation is also used in machine learning: it explains how an SDE can be run backwards in time, which is the idea behind diffusion models. A [later blog post](../03-06-2025_diffusion-models/index.qmd) will cover this.
 
+## Conclusion
+
+Almost everything in this post follows from one property of Brownian motion: over a short time $dt$ its squared increments add up to $dt$ instead of vanishing. This is why the chain rule needs a second-order term, and Itô's lemma then lets us solve some SDEs by hand and derive the Fokker-Planck equation. Most SDEs have no explicit solution, but we can still simulate their paths with a few lines of code or follow their density over time.
+
 ## References {.unnumbered}
 
 ::: {#refs}

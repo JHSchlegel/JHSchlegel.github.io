@@ -497,6 +497,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#stationary-distributions" id="toc-stationary-distributions" class="nav-link" data-scroll-target="#stationary-distributions"><span class="header-section-number">7.1</span> Stationary distributions</a></li>
   </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">8</span> Conclusion</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
@@ -1162,7 +1163,7 @@ Figure&nbsp;12: Ornstein-Uhlenbeck paths from three starting points, with <span 
 </div>
 </div>
 <p><span class="citation" data-cites="higham2001">Higham (<a href="#ref-higham2001" role="doc-biblioref">2001</a>)</span> is a very readable introduction to this method. In Python it is a short loop. Here it simulates the Ornstein-Uhlenbeck process from above:</p>
-<div id="e706941f" class="cell" data-execution_count="14">
+<div id="edfc41cc" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1457,6 +1458,10 @@ p_\infty(x) = \frac{1}{Z} \, e^{-2 V(x) / \sigma^2}, \qquad Z = \int e^{-2 V(y) 
 </ul>
 <p>The Fokker-Planck equation is also used in machine learning: it explains how an SDE can be run backwards in time, which is the idea behind diffusion models. A later blog post will cover this.</p>
 </section>
+</section>
+<section id="conclusion" class="level2" data-number="8">
+<h2 data-number="8" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">8</span> Conclusion</h2>
+<p>Almost everything in this post follows from one property of Brownian motion: over a short time <span class="math inline">\(dt\)</span> its squared increments add up to <span class="math inline">\(dt\)</span> instead of vanishing. This is why the chain rule needs a second-order term, and Itô’s lemma then lets us solve some SDEs by hand and derive the Fokker-Planck equation. Most SDEs have no explicit solution, but we can still simulate their paths with a few lines of code or follow their density over time.</p>
 </section>
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="references">References</h2>

@@ -438,6 +438,7 @@ window.Quarto = {
   <li><a href="#sec-lw" id="toc-sec-lw" class="nav-link" data-scroll-target="#sec-lw"><span class="header-section-number">4.3</span> The Ledoit-Wolf estimator</a></li>
   </ul></li>
   <li><a href="#does-it-matter" id="toc-does-it-matter" class="nav-link" data-scroll-target="#does-it-matter"><span class="header-section-number">5</span> Does It Matter?</a></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">6</span> Conclusion</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
@@ -751,7 +752,11 @@ Figure&nbsp;6: Log-density lost per dimension when a normal distribution with <s
 </div>
 </div>
 <p>The sample covariance matrix is only competitive when there is plenty of data, and it breaks down quickly as <span class="math inline">\(c\)</span> approaches 1. Linear shrinkage prevents the breakdown. Nonlinear shrinkage does much better still in this example, because the strong common factor produces one very large eigenvalue. A single shrinkage factor has to leave that eigenvalue roughly in place, so it cannot do enough for the many small ones.</p>
-<p>The gap is not always this wide. It shrinks when the true eigenvalues lie closer together. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.</p>
+<p>The gap is not always this wide. It shrinks when the true eigenvalues lie closer together.</p>
+</section>
+<section id="conclusion" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">6</span> Conclusion</h2>
+<p>The sample covariance matrix is unbiased, but its eigenvalues are spread out too far, and the fewer observations we have per variable, the worse it gets. Shrinkage accepts a little bias to remove much of this noise. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.</p>
 </section>
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="references">References</h2>

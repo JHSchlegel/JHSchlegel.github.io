@@ -1,0 +1,446 @@
+---
+title: "An Introduction to Conformal Prediction"
+draft: true
+categories:
+  - Statistics
+  - Machine Learning
+image: "thumbnail.webp"
+description: "How to put an interval around the prediction of any model, with a coverage guarantee that needs no assumption on the distribution of the data."
+abstract: "Conformal prediction turns the predictions of any model into intervals that contain the truth with a chosen probability. This post explains why it works, what the guarantee leaves out, and what to do when the data changes over time."
+author: "Jan Schlegel"
+date: "2026-12-30"
+order: 5
+format:
+  html:
+    toc: true
+    toc-depth: 3
+number-sections: true
+execute:
+  echo: false
+fig-dpi: 150
+fig-format: png
+jupyter: python3
+bibliography: references.bib
+---
+
+```{python}
+#| output: false
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+from scipy.optimize import linprog
+
+BLUE, RED, TEAL, AMBER = "#2166AC", "#D6604D", "#35978F", "#F4A736"
+INK, GREY = "#1A1A2E", "#CCCCCC"
+
+plt.rcParams.update({
+    "figure.dpi": 150,
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Liberation Sans", "Arial", "DejaVu Sans"],
+    "mathtext.fontset": "cm",
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.edgecolor": INK,
+    "axes.linewidth": 0.7,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "legend.frameon": False,
+})
+```
+
+## Ranks Instead of Distributions
+
+A model predicts that tomorrow's temperature will be 21 degrees. How far off could it be? The obvious thing to do is to look at how far off it was in the past. If 90% of its past errors were below 2 degrees, then 21 ± 2 sounds like a reasonable 90% interval. Conformal prediction [@vovk2005algorithmic] makes this idea precise, and it turns out that very little has to be assumed for it to work. @angelopoulos2021gentle is a good longer introduction.
+
+::: callout-note
+### Definition (Exchangeability)
+
+Random variables $S_1, \ldots, S_{n+1}$ are **exchangeable** if their joint distribution stays the same when we reorder them.
+:::
+
+Independent draws from the same distribution are exchangeable. Think of $S_1, \ldots, S_n$ as the past errors and of $S_{n+1}$ as the next one. If the order carries no information, the next error is equally likely to be the smallest, the largest, or anything in between.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: The rank of the next value
+
+Let $S_1, \ldots, S_{n+1}$ be exchangeable and let $S_{(k)}$ be the $k$-th smallest of the first $n$ values. Then for $k = 1, \ldots, n$
+
+$$
+\mathbb{P}\bigl(S_{n+1} \leq S_{(k)}\bigr) \geq \frac{k}{n+1} ,
+$$ {#eq-rank}
+
+with equality if ties have probability zero.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Let $S^*$ be the $k$-th smallest of all $n+1$ values. We first check that $S_{n+1} \leq S_{(k)}$ holds exactly when $S_{n+1} \leq S^*$.
+
+If $S_{n+1} > S_{(k)}$, then at least $k$ of the first $n$ values lie below $S_{n+1}$, so $S^* < S_{n+1}$. If $S_{n+1} \leq S_{(k)}$, then at most $k - 1$ values lie strictly below $S_{n+1}$, so $S^* \geq S_{n+1}$.
+
+The value $S^*$ does not depend on the order of the $S_i$. By exchangeability, all $n+1$ events $\{S_i \leq S^*\}$ therefore have the same probability, and
+
+$$
+\mathbb{P}\bigl(S_{n+1} \leq S^*\bigr) = \frac{1}{n+1} \, \mathbb{E}\Bigl[\#\{i : S_i \leq S^*\}\Bigr] \geq \frac{k}{n+1} .
+$$
+
+At least $k$ values are always at most $S^*$, and without ties it is exactly $k$.
+:::
+
+The distribution of the $S_i$ does not appear anywhere in @eq-rank. It could be normal, heavily skewed, or have no mean at all.
+
+```{python}
+#| label: fig-ranks
+#| fig-cap: "Three very different distributions (top) and the rank of a new draw among 9 earlier ones, over 50,000 repetitions (bottom). All ten ranks are equally likely in each case. The dashed line marks 1/10."
+
+rng = np.random.default_rng(1)
+cases = [
+    ("normal", stats.norm(), (-4, 4), BLUE),
+    ("exponential", stats.expon(), (-0.5, 6), TEAL),
+    ("Cauchy (no mean)", stats.cauchy(), (-10, 10), RED),
+]
+fig, axes = plt.subplots(2, 3, figsize=(9, 4.2),
+                         gridspec_kw={"height_ratios": [1, 1.1]})
+for col, (name, dist, lim, color) in enumerate(cases):
+    x = np.linspace(*lim, 600)
+    axes[0, col].fill_between(x, dist.pdf(x), color=color, alpha=0.3, lw=0)
+    axes[0, col].plot(x, dist.pdf(x), color=color, lw=1.4)
+    axes[0, col].set(title=name, xlim=lim, ylim=(0, 1.08 * dist.pdf(x).max()))
+    axes[0, col].set_yticks([])
+    draws = dist.rvs((50_000, 10), random_state=rng)
+    rank = 1 + (draws[:, :9] < draws[:, 9:]).sum(axis=1)
+    axes[1, col].bar(range(1, 11), np.bincount(rank, minlength=11)[1:] / len(rank),
+                     color=color, alpha=0.5, width=0.85)
+    axes[1, col].axhline(0.1, color=INK, lw=1, ls="--")
+    axes[1, col].set(xlabel="rank of the new draw", ylim=(0, 0.14), xticks=range(1, 11))
+    if col > 0:
+        axes[1, col].set_yticklabels([])
+axes[0, 0].set_ylabel("density")
+axes[1, 0].set_ylabel("frequency")
+plt.tight_layout()
+plt.show()
+```
+
+## Split Conformal Prediction
+
+To use this for a model $\hat{f}$, we need errors that are exchangeable with the next one. Errors on the training data are not, because the model has already seen those points and fits them too well. So we set some data aside [@papadopoulos2002inductive; @lei2018distribution].
+
+::: callout-note
+### Definition (Split conformal interval)
+
+Fit $\hat{f}$ on one part of the data. On the remaining $n$ points, the **calibration set**, compute the **scores** $S_i = |Y_i - \hat{f}(X_i)|$. For a miscoverage level $\alpha \in (0, 1)$ let
+
+$$
+\hat{q} = S_{(k)} \quad \text{with} \quad k = \bigl\lceil (n+1)(1-\alpha) \bigr\rceil ,
+$$
+
+and $\hat{q} = \infty$ if $k > n$. The **split conformal interval** is $C(x) = \bigl[\hat{f}(x) - \hat{q}, \; \hat{f}(x) + \hat{q}\bigr]$.
+:::
+
+This is the 90% quantile of the past errors with a small correction: we count $n + 1$ values instead of $n$, because the new one belongs to the list as well.
+
+::: {.callout-tip icon="false"}
+### Theorem (Coverage)
+
+If the calibration points $(X_1, Y_1), \ldots, (X_n, Y_n)$ and the new point $(X_{n+1}, Y_{n+1})$ are exchangeable and independent of the training data, then
+
+$$
+\mathbb{P}\bigl(Y_{n+1} \in C(X_{n+1})\bigr) \geq 1 - \alpha .
+$$ {#eq-coverage}
+
+If in addition ties between scores have probability zero, the coverage is less than $1 - \alpha + \frac{1}{n+1}$.
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+Given the training data, $\hat{f}$ is a fixed function, so the scores $S_1, \ldots, S_{n+1}$ are exchangeable too. By construction, $Y_{n+1} \in C(X_{n+1})$ holds exactly when $S_{n+1} \leq \hat{q}$. For $k > n$ this is always true. For $k \leq n$, @eq-rank gives a probability of at least $k/(n+1) \geq 1 - \alpha$.
+
+Without ties the probability equals $k/(n+1)$ for $k \leq n$, and $k < (n+1)(1-\alpha) + 1$. For $k > n$ the coverage is one, and $n < (n+1)(1-\alpha)$ gives $1 - \alpha + \frac{1}{n+1} > 1$.
+:::
+
+In Python the whole method fits into a few lines, and `predict` can be any model:
+
+```{python}
+#| echo: true
+#| output: false
+
+import numpy as np
+
+
+def split_conformal(predict, x_cal, y_cal, alpha):
+    """Half-width of the split conformal interval."""
+    scores = np.sort(np.abs(y_cal - predict(x_cal)))
+    k = int(np.ceil((len(scores) + 1) * (1 - alpha)))
+    return scores[k - 1] if k <= len(scores) else np.inf
+```
+
+The theorem does not ask for $\hat{f}$ to be any good. A bad model gets the same coverage as a good one. It pays with wider intervals. The probability in @eq-coverage is also an average over calibration sets, so with one particular set of 1,000 points the coverage can easily be a percentage point or two off.
+
+```{python}
+#| label: fig-models
+#| fig-cap: "Split conformal intervals with $\\alpha = 0.1$ around two models for the same data. Points outside the interval are red. The straight line misses the shape of the data completely, but its interval still covers about 90% of new points. It is just wider. Coverage is measured on 20,000 new points."
+
+rng = np.random.default_rng(3)
+alpha = 0.1
+
+
+def sample(n):
+    x = rng.uniform(0, 5, n)
+    return x, np.sin(1.5 * x) + (0.08 + 0.13 * x) * rng.normal(size=n)
+
+
+def features(x, degree):
+    return np.polynomial.legendre.legvander(np.asarray(x) / 2.5 - 1, degree)
+
+
+def least_squares(x, y, degree):
+    beta = np.linalg.lstsq(features(x, degree), y, rcond=None)[0]
+    return lambda z: features(z, degree) @ beta
+
+
+x_train, y_train = sample(1000)
+x_cal, y_cal = sample(1000)
+x_new, y_new = sample(20_000)
+grid = np.linspace(0, 5, 300)
+
+
+def draw(ax, lower, upper, center=None, n_points=500):
+    x, y = x_new[:n_points], y_new[:n_points]
+    out = (y < lower(x)) | (y > upper(x))
+    ax.fill_between(grid, lower(grid), upper(grid), color=BLUE, alpha=0.15, lw=0)
+    ax.scatter(x[~out], y[~out], s=7, color=BLUE, alpha=0.45, lw=0)
+    ax.scatter(x[out], y[out], s=11, color=RED, lw=0)
+    if center is not None:
+        ax.plot(grid, center(grid), color=INK, lw=1.4)
+    ax.set(xlabel="$x$", xlim=(0, 5))
+
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharey=True)
+for ax, degree, name in zip(axes, (7, 1), ("flexible model", "straight line")):
+    f = least_squares(x_train, y_train, degree)
+    q = split_conformal(f, x_cal, y_cal, alpha)
+    draw(ax, lambda x: f(x) - q, lambda x: f(x) + q, f)
+    coverage = np.mean(np.abs(y_new - f(x_new)) <= q)
+    ax.set_title(f"{name}: coverage {coverage:.1%}, width {2 * q:.2f}")
+axes[0].set_ylabel("$y$")
+plt.tight_layout()
+plt.show()
+```
+
+## What the Guarantee Leaves Out
+
+The left panel of @fig-models also shows a problem. The noise grows with $x$, but the interval has the same width everywhere. On the left it is far too wide, on the right too narrow. This does not contradict @eq-coverage, which averages over all values of $X_{n+1}$. Too much coverage in one place can make up for too little in another.
+
+What we would like is $\mathbb{P}(Y_{n+1} \in C(x) \mid X_{n+1} = x) \geq 1 - \alpha$ for every $x$. Without assumptions on the distribution, this is out of reach: for continuous $X$, any method that guarantees it has to return intervals of infinite expected length [@foygelbarber2021limits]. We can still get closer, because the proof never used that the score is an absolute error. Any function of $x$, $y$ and the training data will do.
+
+**Conformalized quantile regression** [@romano2019conformalized] uses this freedom. It first estimates the lower and upper $\alpha/2$ quantiles of $Y$ given $x$, which already adapt to the noise, and then corrects them with the score
+
+$$
+S_i = \max\bigl\{ \hat{q}_{\text{lo}}(X_i) - Y_i, \; Y_i - \hat{q}_{\text{hi}}(X_i) \bigr\} .
+$$
+
+The score is positive if $Y_i$ lies outside the estimated quantiles and negative if it lies inside. With $\hat{q}$ defined as before, the interval $\bigl[\hat{q}_{\text{lo}}(x) - \hat{q}, \; \hat{q}_{\text{hi}}(x) + \hat{q}\bigr]$ has the same guarantee.
+
+```{python}
+#| label: fig-cqr
+#| fig-cap: "Left: conformalized quantile regression on the data from @fig-models. The interval is now narrow where the noise is small and wide where it is large. Right: coverage for different values of $x$. Both methods are close to 90% on average, but the constant-width interval gets there by covering almost everything on the left and too little on the right."
+
+
+def quantile_regression(x, y, tau, degree=5):
+    """Minimise the pinball loss, written as a linear program."""
+    F = features(x, degree)
+    n, p = F.shape
+    cost = np.concatenate([np.zeros(p), np.full(n, tau), np.full(n, 1 - tau)])
+    A = np.hstack([F, np.eye(n), -np.eye(n)])
+    bounds = [(None, None)] * p + [(0, None)] * (2 * n)
+    beta = linprog(cost, A_eq=A, b_eq=y, bounds=bounds, method="highs").x[:p]
+    return lambda z: features(z, degree) @ beta
+
+
+q_lo = quantile_regression(x_train, y_train, alpha / 2)
+q_hi = quantile_regression(x_train, y_train, 1 - alpha / 2)
+scores = np.sort(np.maximum(q_lo(x_cal) - y_cal, y_cal - q_hi(x_cal)))
+q_cqr = scores[int(np.ceil((len(scores) + 1) * (1 - alpha))) - 1]
+
+f = least_squares(x_train, y_train, 7)
+q = split_conformal(f, x_cal, y_cal, alpha)
+hit_split = np.abs(y_new - f(x_new)) <= q
+hit_cqr = (y_new >= q_lo(x_new) - q_cqr) & (y_new <= q_hi(x_new) + q_cqr)
+
+fig, (ax, ax_c) = plt.subplots(1, 2, figsize=(9, 3.9), gridspec_kw={"width_ratios": [1.25, 1]})
+draw(ax, lambda x: q_lo(x) - q_cqr, lambda x: q_hi(x) + q_cqr)
+ax.set_ylabel("$y$")
+
+bins = np.linspace(0, 5, 11)
+which = np.digitize(x_new, bins) - 1
+mid = (bins[1:] + bins[:-1]) / 2
+for hit, color, name in [(hit_split, RED, "constant width"), (hit_cqr, BLUE, "quantile regression")]:
+    ax_c.plot(mid, [hit[which == b].mean() for b in range(10)], "o-", color=color, ms=4,
+              lw=1.4, label=f"{name} ({hit.mean():.1%} overall)")
+ax_c.axhline(1 - alpha, color=INK, lw=1, ls="--")
+ax_c.set(xlabel="$x$", ylabel="coverage", xlim=(0, 5), ylim=(0.6, 1.02))
+ax_c.legend(loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+## When the Order Matters
+
+Everything so far rests on exchangeability, and time series are usually not exchangeable. If a calm period is followed by a volatile one, the past errors are too small and the intervals too narrow.
+
+**Adaptive conformal inference** [@gibbs2021adaptive] deals with this by learning from its mistakes. It replaces $\alpha$ by a level $\alpha_t$ that changes over time. Let $\text{err}_t = 1$ if the interval at time $t$ missed and $\text{err}_t = 0$ if it did not. For a step size $\gamma > 0$, set
+
+$$
+\alpha_{t+1} = \alpha_t + \gamma \, (\alpha - \text{err}_t) .
+$$ {#eq-aci}
+
+Every miss lowers $\alpha_t$ and makes the next interval wider. Every hit raises it a little. If $\alpha_t \leq 0$ we predict the whole real line, and if $\alpha_t \geq 1$ the empty set.
+
+::: {.callout-note .proposition icon="false"}
+### Proposition: Long-run coverage
+
+Let $\alpha_1 \in [0, 1]$. For **any** sequence of data and every $T \geq 1$,
+
+$$
+\left| \frac{1}{T} \sum_{t=1}^T \text{err}_t - \alpha \right| \leq \frac{1 + \gamma}{\gamma \, T} .
+$$
+:::
+
+::: {.callout-note .proof-box collapse="true" icon="false"}
+### Proof
+
+The level always stays in $[-\gamma, 1 + \gamma]$. It moves by at most $\gamma$ per step. Once it is at or below zero, the interval cannot miss, so the next step goes up. Once it is at or above one, the interval always misses, so the next step goes down.
+
+Summing @eq-aci over $t = 1, \ldots, T$ gives
+
+$$
+\alpha_{T+1} - \alpha_1 = \gamma \sum_{t=1}^T (\alpha - \text{err}_t) .
+$$
+
+Since $\alpha_1 \in [0, 1]$ and $\alpha_{T+1} \in [-\gamma, 1 + \gamma]$, the left-hand side is at most $1 + \gamma$ in absolute value. Dividing by $\gamma T$ gives the claim.
+:::
+
+There is no probability in this statement at all. The price is that it only concerns the long-run average. It says nothing about any single interval.
+
+```{python}
+#| label: fig-aci
+#| fig-cap: "A series whose noise suddenly triples at $t = 1000$ (dashed line). Left: the observations and the adaptive interval with $\\gamma = 0.02$. Right: coverage over the last 150 steps. Both methods use the 400 most recent scores. With a fixed level, coverage collapses until enough new scores have come in. The adaptive level recovers much faster."
+
+rng = np.random.default_rng(6)
+T, window, change = 2000, 400, 1000
+y = rng.normal(size=T + window) * np.where(np.arange(T + window) < change + window, 1, 3)
+
+
+def run(gamma):
+    level, width = alpha, np.empty(T)
+    for t in range(T):
+        past = np.sort(np.abs(y[t:t + window]))
+        k = int(np.ceil((window + 1) * (1 - level)))
+        width[t] = np.inf if k > window else (-np.inf if k < 1 else past[k - 1])
+        miss = abs(y[t + window]) > width[t]
+        level += gamma * (alpha - miss)
+    return width, np.abs(y[window:]) <= width
+
+
+fig, (ax, ax_c) = plt.subplots(1, 2, figsize=(9, 3.9), gridspec_kw={"width_ratios": [1.25, 1]})
+time = np.arange(T)
+width, hit = run(0.02)
+shown = np.clip(width, 0, 14)
+ax.fill_between(time, -shown, shown, color=BLUE, alpha=0.18, lw=0)
+ax.scatter(time[hit], y[window:][hit], s=4, color=BLUE, alpha=0.5, lw=0)
+ax.scatter(time[~hit], y[window:][~hit], s=7, color=RED, lw=0)
+ax.set(xlabel="$t$", ylabel="$Y_t$", xlim=(0, T), ylim=(-12, 12))
+
+for h, color, name in [(run(0)[1], RED, "fixed level"), (hit, BLUE, "adaptive level")]:
+    rolling = np.convolve(h, np.ones(150) / 150, mode="valid")
+    ax_c.plot(time[149:], rolling, color=color, lw=1.4, label=name)
+ax_c.axhline(1 - alpha, color=INK, lw=1, ls="--")
+for a in (ax, ax_c):
+    a.axvline(change, color=INK, lw=0.8, ls="--")
+ax_c.set(xlabel="$t$", ylabel="coverage", xlim=(0, T), ylim=(0.4, 1.02))
+ax_c.legend(loc="lower left")
+plt.tight_layout()
+plt.show()
+```
+
+## Example: Forecasting El Niño
+
+Every few years the sea off the coast of Peru becomes unusually warm. In the post on [proper scoring rules](../30-01-2026_proper-scoring-rules/index.qmd) we forecast its temperature three months ahead, and one of the forecasts was overconfident: its 90% intervals contained only 58% of the observations. Can we repair it without touching the model?
+
+We keep the point forecast and throw away its standard deviation. Each month, we take the absolute errors of all earlier forecasts whose outcome is already known, and use their conformal quantile $\hat{q}$ as the half-width of the next interval. Monthly temperatures are not exchangeable, so the theorem does not apply here. We have to check the coverage on the data.
+
+```{python}
+#| label: fig-nino
+#| fig-cap: "Forecasts of the sea temperature three months ahead, shown as the deviation from the average of the calendar month. The bands are 90% intervals around the same point forecast (line), and observations outside of them are red. The numbers above the panels are the coverage over all 372 months from 1980 to 2010. The dashed lines mark the years 1997 and 1998."
+
+import statsmodels.api as sm
+
+sst = sm.datasets.elnino.load_pandas().data.drop(columns="YEAR").to_numpy(float).ravel()
+h, start, first = 3, 120, 360
+month = np.arange(len(sst)) % 12
+normal, forecast, sd = np.full((3, len(sst)), np.nan)
+for t in range(start, len(sst)):
+    past, m = sst[:t - h + 1], month[:t - h + 1]      # known when the forecast is made
+    means = np.array([past[m == k].mean() for k in range(12)])
+    anomaly = past - means[m]
+    x0, x1 = anomaly[:-h], anomaly[h:]
+    b = (x0 @ x1) / (x0 @ x0)
+    normal[t] = means[month[t]]
+    forecast[t] = normal[t] + b * anomaly[-1]
+    sd[t] = (x1 - b * x0).std(ddof=1)
+
+test = np.arange(first, len(sst))
+error = np.abs(sst - forecast)
+conformal = []
+for t in test:
+    known = np.sort(error[start:t - h + 1])
+    conformal.append(known[int(np.ceil((len(known) + 1) * (1 - alpha))) - 1])
+half_widths = {"overconfident": 1.645 * sd[test] / 2, "conformal": np.array(conformal)}
+
+years = 1950 + test / 12
+show = (years >= 1995) & (years < 2002)
+event = (years >= 1997) & (years < 1999)
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.9), sharey=True)
+mid, obs = (forecast - normal)[test], (sst - normal)[test]
+nino = {}
+for ax, (name, half), color in zip(axes, half_widths.items(), (AMBER, BLUE)):
+    hit = error[test] <= half
+    nino[name] = (hit.mean(), hit[event].mean(), 2 * half.mean())
+    ax.axhline(0, color=GREY, lw=0.8)
+    ax.fill_between(years[show], (mid - half)[show], (mid + half)[show], color=color, alpha=0.25, lw=0)
+    ax.plot(years[show], mid[show], color=color, lw=1.6)
+    ax.scatter(years[show & hit], obs[show & hit], s=11, color=INK, lw=0, zorder=3)
+    ax.scatter(years[show & ~hit], obs[show & ~hit], s=20, color=RED, lw=0, zorder=4)
+    for year in (1997, 1999):
+        ax.axvline(year, color=INK, lw=0.8, ls="--")
+    ax.set(title=f"{name}: coverage {hit.mean():.0%}", xlabel="year", xticks=range(1995, 2003, 2))
+axes[0].set_ylabel("deviation from normal (°C)")
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+from IPython.display import Markdown
+
+Markdown(
+    f"Coverage goes from {nino['overconfident'][0]:.0%} to {nino['conformal'][0]:.0%}, close to the 90% we asked for, "
+    f"and the intervals become about {nino['conformal'][2] / nino['overconfident'][2]:.1f} times as wide. "
+    f"But look at the strong El Niño of 1997 and 1998. In these two years the conformal intervals "
+    f"contain only {nino['conformal'][1]:.0%} of the observations. The misses are not spread out evenly, "
+    f"they pile up in the months in which a good forecast would matter most."
+)
+```
+
+So the average is about right, and the average is all we were promised. For the months that matter we still need a better model.
+
+## Conclusion
+
+Conformal prediction turns the past errors of any model into intervals with a coverage guarantee, and all it needs is that the order of the data carries no information. The guarantee holds on average, not for every $x$ and not for every period. A better score or an adaptive level helps with that, but the intervals can only be as informative as the model behind them.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::

@@ -142,6 +142,10 @@ axes[1, 0].set_ylabel(r"data $\leftarrow$ noise", color=RED)
 plt.show()
 ```
 
+## Conclusion
+
+Adding noise to data is easy, and the Fokker-Planck equation shows that it can be undone in distribution. The only unknown in the reversed SDE is the score. Generating images therefore comes down to learning one function, the gradient of the log-density at every noise level.
+
 ## References {.unnumbered}
 
 ::: {#refs}

@@ -420,6 +420,7 @@ window.Quarto = {
   <ul>
   <li><a href="#reversing-an-sde" id="toc-reversing-an-sde" class="nav-link active" data-scroll-target="#reversing-an-sde"><span class="header-section-number">1</span> Reversing an SDE</a></li>
   <li><a href="#the-score" id="toc-the-score" class="nav-link" data-scroll-target="#the-score"><span class="header-section-number">2</span> The score</a></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion"><span class="header-section-number">3</span> Conclusion</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
   </ul>
 </nav>
@@ -499,6 +500,10 @@ Figure&nbsp;1: Top: points on a spiral are turned into noise by <span class="mat
 </div>
 </div>
 </div>
+</section>
+<section id="conclusion" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="conclusion"><span class="header-section-number">3</span> Conclusion</h2>
+<p>Adding noise to data is easy, and the Fokker-Planck equation shows that it can be undone in distribution. The only unknown in the reversed SDE is the score. Generating images therefore comes down to learning one function, the gradient of the log-density at every noise level.</p>
 </section>
 <section id="references" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="references">References</h2>

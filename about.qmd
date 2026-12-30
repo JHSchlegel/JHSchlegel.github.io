@@ -133,7 +133,7 @@ When I'm not working on difficult (for me) problems, you'll find me cycling, tak
   <div class="jhs-chips">
     <span class="jhs-chip">Python</span><span class="jhs-chip">R</span><span class="jhs-chip">C++</span>
     <span class="jhs-chip">SQL</span><span class="jhs-chip">LaTeX</span><span class="jhs-chip">Unix</span>
-    <span class="jhs-chip">Git</span><span class="jhs-chip">Foundry</span><span class="jhs-chip">Microsoft Office</span>
+    <span class="jhs-chip">Git</span><span class="jhs-chip">Foundry</span><span class="jhs-chip">Databricks</span><span class="jhs-chip">Microsoft Office</span>
   </div>
 </div>
 <div class="jhs-skillgroup">

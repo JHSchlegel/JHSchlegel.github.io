@@ -438,7 +438,11 @@ plt.show()
 
 The sample covariance matrix is only competitive when there is plenty of data, and it breaks down quickly as $c$ approaches 1. Linear shrinkage prevents the breakdown. Nonlinear shrinkage does much better still in this example, because the strong common factor produces one very large eigenvalue. A single shrinkage factor has to leave that eigenvalue roughly in place, so it cannot do enough for the many small ones.
 
-The gap is not always this wide. It shrinks when the true eigenvalues lie closer together. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.
+The gap is not always this wide. It shrinks when the true eigenvalues lie closer together.
+
+## Conclusion
+
+The sample covariance matrix is unbiased, but its eigenvalues are spread out too far, and the fewer observations we have per variable, the worse it gets. Shrinkage accepts a little bias to remove much of this noise. As a rule of thumb, some shrinkage is worth using by default: linear if we want something simple and robust, and nonlinear if a few strong factors drive the data.
 
 ## References {.unnumbered}
 
