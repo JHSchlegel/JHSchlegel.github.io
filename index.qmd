@@ -1,4 +1,7 @@
 ---
+description-meta: "Blog by Jan Schlegel on statistics, probabilistic machine learning, and the occasional detour."
+open-graph:
+  description: "Blog by Jan Schlegel on statistics, probabilistic machine learning, and the occasional detour."
 pagetitle: "Blog"
 listing:
   contents: posts          # your existing posts/ folder of .qmd files
@@ -18,8 +21,8 @@ html-math-method: plain   # no math on this page; avoids a render-blocking MathJ
   <img class="jhs-portrait" src="profile.jpg" alt="Jan Schlegel">
   <div>
     <h1>Statistics, probabilistic machine learning, and the occasional detour.</h1>
-    <p>I'm Jan — a statistician and technical product manager in agricultural reinsurance based in Zurich. I recently
-    completed my M.Sc. in Statistics at ETH Zurich, working on probabilistic AI,
+    <p>I'm Jan — a statistician and quantitative analyst in agriculture and weather reinsurance based in Zurich. I hold an
+    M.Sc. in Statistics from ETH Zurich and have a background in quantitative finance. At ETH, I worked on probabilistic AI,
     high-dimensional statistics, and causality. 
     
     This is where I write about my projects, ideas, and whatever else I find interesting outside of work.</p>

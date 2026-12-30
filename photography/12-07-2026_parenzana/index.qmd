@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Riding the Parenzana (Trieste · Koper · Piran · Motovun · Poreč · July 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Riding the Parenzana (Trieste · Koper · Piran · Motovun · Poreč · July 2026)."
 title: "Riding the Parenzana"
 subtitle: "Trieste · Koper · Piran · Motovun · Poreč · July 2026"
 categories:
@@ -8,7 +11,7 @@ categories:
   - Slovenia
   - Croatia
 date: "2026-07-12"
-image: "images/pirano_sunset2.JPG"
+image: "images/thumbs/pirano_sunset2.jpg"
 pagetitle: "Riding the Parenzana — Jan Schlegel"
 page-layout: full
 ---
@@ -22,50 +25,50 @@ page-layout: full
   the Adriatic.</p>
 </div>
 
-<img src="images/parenzana.jpg" alt="Map of the Parenzana route" loading="lazy"
+<img src="images/thumbs/parenzana.jpg" data-full="images/parenzana.jpg" alt="Map of the Parenzana route" loading="lazy"
      style="display:block;width:60%;margin:0 auto 2rem;border-radius:12px;">
 
 <h2 class="jhs-album-section-title">Trieste</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/trieste_street.JPG" alt="Evening streets, Trieste" loading="lazy"></div>
-  <div class="tile"><img src="images/trieste_sea.JPG" alt="The waterfront at Trieste" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/trieste_street.jpg" data-full="images/trieste_street.JPG" alt="Evening streets, Trieste" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/trieste_sea.jpg" data-full="images/trieste_sea.JPG" alt="The waterfront at Trieste" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">On the trail</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/trieste_tunnel.JPG" alt="Into the hillside" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_tunnel.JPG" alt="Under the hill" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/trieste_tunnel.jpg" data-full="images/trieste_tunnel.JPG" alt="Into the hillside" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_tunnel.jpg" data-full="images/pirano_tunnel.JPG" alt="Under the hill" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Koper</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/koper_harbor.JPG" alt="Swimming in the shadow of the cranes" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/koper_harbor.jpg" data-full="images/koper_harbor.JPG" alt="Swimming in the shadow of the cranes" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Piran</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/pirano.JPG" alt="The old town from the walls" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_coastline.JPG" alt="Golden hour on the shore" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano.jpg" data-full="images/pirano.JPG" alt="The old town from the walls" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_coastline.jpg" data-full="images/pirano_coastline.JPG" alt="Golden hour on the shore" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Sunset at Piran</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/pirano_sunset1.JPG" alt="The cape at dusk" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_sunset2.JPG" alt="Sailboats on a golden sea" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_sunset3.JPG" alt="Watching together" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_sunset4.JPG" alt="The last light" loading="lazy"></div>
-  <div class="tile"><img src="images/pirano_sunset5.JPG" alt="St. George above the Adriatic" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_sunset1.jpg" data-full="images/pirano_sunset1.JPG" alt="The cape at dusk" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_sunset2.jpg" data-full="images/pirano_sunset2.JPG" alt="Sailboats on a golden sea" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_sunset3.jpg" data-full="images/pirano_sunset3.JPG" alt="Watching together" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_sunset4.jpg" data-full="images/pirano_sunset4.JPG" alt="The last light" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/pirano_sunset5.jpg" data-full="images/pirano_sunset5.JPG" alt="St. George above the Adriatic" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Motovun</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/motuvun1.JPG" alt="Over the Mirna valley" loading="lazy"></div>
-  <div class="tile"><img src="images/motuvun2.JPG" alt="The edge of the hill town" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/motuvun1.jpg" data-full="images/motuvun1.JPG" alt="Over the Mirna valley" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/motuvun2.jpg" data-full="images/motuvun2.JPG" alt="The edge of the hill town" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Poreč</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/porec.jpg" alt="The old town from across the water" loading="lazy"></div>
-  <div class="tile"><img src="images/porec2.JPG" alt="Evening at the harbor" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/porec.jpg" data-full="images/porec.jpg" alt="The old town from across the water" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/porec2.jpg" data-full="images/porec2.JPG" alt="Evening at the harbor" loading="lazy"></div>
 </div>
 ```

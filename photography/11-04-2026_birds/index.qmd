@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Birding at Lake Zurich (Stampf & Nuolen · April 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Birding at Lake Zurich (Stampf & Nuolen · April 2026)."
 title: "Birding at Lake Zurich"
 subtitle: "Stampf & Nuolen · April 2026"
 categories:
@@ -6,7 +9,7 @@ categories:
   - Nature
   - Lake Zurich
 date: "2026-04-11"
-image: "images/swan.jpg"
+image: "images/thumbs/swan.jpg"
 pagetitle: "Birding at Lake Zurich — Jan Schlegel"
 page-layout: full
 ---
@@ -20,14 +23,14 @@ page-layout: full
 
 <h2 class="jhs-album-section-title">Waterbirds at Stampf</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/swan.jpg" alt="Mute swan standing on a pebbly lakeshore" loading="lazy"></div>
-  <div class="tile"><img src="images/egyptian-goose.jpg" alt="A pair of Egyptian geese on a gravel shore" loading="lazy"></div>
-  <div class="tile"><img src="images/black-headed-gull.jpg" alt="Black-headed gulls in shallow water, one taking flight" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/swan.jpg" data-full="images/swan.jpg" alt="Mute swan standing on a pebbly lakeshore" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/egyptian-goose.jpg" data-full="images/egyptian-goose.jpg" alt="A pair of Egyptian geese on a gravel shore" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/black-headed-gull.jpg" data-full="images/black-headed-gull.jpg" alt="Black-headed gulls in shallow water, one taking flight" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Fields around Nuolen</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/lapwing-1.jpg" alt="Northern lapwing standing in green grass" loading="lazy"></div>
-  <div class="tile"><img src="images/lapwing-2.jpg" alt="Northern lapwing walking on muddy plowed ground" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/lapwing-1.jpg" data-full="images/lapwing-1.jpg" alt="Northern lapwing standing in green grass" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/lapwing-2.jpg" data-full="images/lapwing-2.jpg" alt="Northern lapwing walking on muddy plowed ground" loading="lazy"></div>
 </div>
 ```

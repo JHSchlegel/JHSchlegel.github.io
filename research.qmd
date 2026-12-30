@@ -1,4 +1,7 @@
 ---
+description-meta: "Theses, papers and projects by Jan Schlegel in probabilistic machine learning and high-dimensional statistics."
+open-graph:
+  description: "Theses, papers and projects by Jan Schlegel in probabilistic machine learning and high-dimensional statistics."
 pagetitle: "Research"
 page-layout: full
 toc: false

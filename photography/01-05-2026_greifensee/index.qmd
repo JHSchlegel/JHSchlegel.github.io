@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Greifensee in Spring (Uster · May 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Greifensee in Spring (Uster · May 2026)."
 title: "Greifensee in Spring"
 subtitle: "Uster · May 2026"
 categories:
@@ -7,7 +10,7 @@ categories:
   - Greifensee
   - Architecture
 date: "2026-05-01"
-image: "images/lantern.JPG"
+image: "images/thumbs/lantern.jpg"
 pagetitle: "Greifensee in Spring — Jan Schlegel"
 page-layout: full
 ---
@@ -21,22 +24,22 @@ page-layout: full
 
 <h2 class="jhs-album-section-title">On the water</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/schwan.JPG" alt="Swan on the Greifensee" loading="lazy"></div>
-  <div class="tile"><img src="images/blässhuhn.JPG" alt="Coot on the Greifensee" loading="lazy"></div>
-  <div class="tile"><img src="images/drachen.JPG" alt="Drachen, Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/schwan.jpg" data-full="images/schwan.JPG" alt="Swan on the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/blässhuhn.jpg" data-full="images/blässhuhn.JPG" alt="Coot on the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/drachen.jpg" data-full="images/drachen.JPG" alt="Drachen, Greifensee" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Around Uster</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/gasse.JPG" alt="Alley in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/gemeinde.JPG" alt="Municipal building in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/towers.JPG" alt="Towers in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/lantern.JPG" alt="Street lantern at dusk" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/gasse.jpg" data-full="images/gasse.JPG" alt="Alley in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/gemeinde.jpg" data-full="images/gemeinde.JPG" alt="Municipal building in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/towers.jpg" data-full="images/towers.JPG" alt="Towers in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/lantern.jpg" data-full="images/lantern.JPG" alt="Street lantern at dusk" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Last light</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/skyline.JPG" alt="Uster skyline in the evening" loading="lazy"></div>
-  <div class="tile"><img src="images/sunset.JPG" alt="Sunset over the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/skyline.jpg" data-full="images/skyline.JPG" alt="Uster skyline in the evening" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/sunset.jpg" data-full="images/sunset.JPG" alt="Sunset over the Greifensee" loading="lazy"></div>
 </div>
 ```

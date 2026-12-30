@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Around Copenhagen: Spires, Steel, and Illusions (Copenhagen · September 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Around Copenhagen: Spires, Steel, and Illusions (Copenhagen · September 2026)."
 title: "Around Copenhagen: Spires, Steel, and Illusions"
 subtitle: "Copenhagen · September 2026"
 categories:
@@ -7,7 +10,7 @@ categories:
   - Cityscape
   - Denmark
 date: "2026-09-13"
-image: "images/nyhavn.jpg"
+image: "images/thumbs/nyhavn.jpg"
 pagetitle: "Around Copenhagen — Jan Schlegel"
 page-layout: full
 ---
@@ -23,41 +26,41 @@ page-layout: full
 
 <h2 class="jhs-album-section-title">Old town</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/nyhavn.jpg" alt="Wooden masts and painted gables lining the Nyhavn canal" loading="lazy"></div>
-  <div class="tile"><img src="images/marble-church.jpg" alt="The green dome of the Marble Church seen from the square at Amalienborg" loading="lazy"></div>
-  <div class="tile"><img src="images/red-brick-corner.jpg" alt="Pedestrians crossing a junction below red-brick gables in the evening light" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/nyhavn.jpg" data-full="images/nyhavn.jpg" alt="Wooden masts and painted gables lining the Nyhavn canal" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/marble-church.jpg" data-full="images/marble-church.jpg" alt="The green dome of the Marble Church seen from the square at Amalienborg" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/red-brick-corner.jpg" data-full="images/red-brick-corner.jpg" alt="Pedestrians crossing a junction below red-brick gables in the evening light" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Along the harbour</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/harbour-promenade.jpg" alt="A wooden promenade running along the harbour past a glass office block" loading="lazy"></div>
-  <div class="tile"><img src="images/black-diamond.jpg" alt="The dark glass wedge of the Black Diamond library across the water" loading="lazy"></div>
-  <div class="tile"><img src="images/knippelsbro.jpg" alt="A workboat passing under the red span and green towers of Knippelsbro" loading="lazy"></div>
-  <div class="tile"><img src="images/inner-harbour.jpg" alt="Small boats on the inner harbour with a footbridge and the Playhouse beyond" loading="lazy"></div>
-  <div class="tile"><img src="images/opera-house.jpg" alt="The cantilevered roof of the Opera House seen from the opposite quay" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/harbour-promenade.jpg" data-full="images/harbour-promenade.jpg" alt="A wooden promenade running along the harbour past a glass office block" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/black-diamond.jpg" data-full="images/black-diamond.jpg" alt="The dark glass wedge of the Black Diamond library across the water" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/knippelsbro.jpg" data-full="images/knippelsbro.jpg" alt="A workboat passing under the red span and green towers of Knippelsbro" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/inner-harbour.jpg" data-full="images/inner-harbour.jpg" alt="Small boats on the inner harbour with a footbridge and the Playhouse beyond" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/opera-house.jpg" data-full="images/opera-house.jpg" alt="The cantilevered roof of the Opera House seen from the opposite quay" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">New angles</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/cactus-towers.jpg" alt="Cyclists on the bridge below the serrated balconies of the Cactus Towers" loading="lazy"></div>
-  <div class="tile"><img src="images/kalvebod-boardwalk.jpg" alt="An orange steel stair on the boardwalk at Kalvebod Brygge" loading="lazy"></div>
-  <div class="tile"><img src="images/carlsberg-towers.jpg" alt="Round glass towers rising over the railway tracks in the Carlsberg district" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/cactus-towers.jpg" data-full="images/cactus-towers.jpg" alt="Cyclists on the bridge below the serrated balconies of the Cactus Towers" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/kalvebod-boardwalk.jpg" data-full="images/kalvebod-boardwalk.jpg" alt="An orange steel stair on the boardwalk at Kalvebod Brygge" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/carlsberg-towers.jpg" data-full="images/carlsberg-towers.jpg" alt="Round glass towers rising over the railway tracks in the Carlsberg district" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">A green detour</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/poplar-avenue.jpg" alt="A gravel path running between two rows of tall poplars" loading="lazy"></div>
-  <div class="tile"><img src="images/red-squirrel.jpg" alt="A red squirrel sitting up with a nut in the leaf litter" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/poplar-avenue.jpg" data-full="images/poplar-avenue.jpg" alt="A gravel path running between two rows of tall poplars" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/red-squirrel.jpg" data-full="images/red-squirrel.jpg" alt="A red squirrel sitting up with a nut in the leaf litter" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Museum of Illusions</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/tilted-room.jpg" alt="Sitting on a blue cube in a tilted room, apparently holding a pose against gravity" loading="lazy"></div>
-  <div class="tile"><img src="images/nyhavn-wall.jpg" alt="Leaning on a painted Nyhavn facade beside a yellow bicycle, with the floor standing in for a wall" loading="lazy"></div>
-  <div class="tile"><img src="images/mirror-room.jpg" alt="Endless reflections of a single figure in a mirrored room" loading="lazy"></div>
-  <div class="tile"><img src="images/light-lattice.jpg" alt="A lattice of glowing tubes receding into darkness overhead" loading="lazy"></div>
-  <div class="tile"><img src="images/chevron-vortex.jpg" alt="Chevron-striped panels and strings of lights folding into a tunnel" loading="lazy"></div>
-  <div class="tile"><img src="images/infinity-well.jpg" alt="A ladder dropping into a mirrored shaft with no visible bottom" loading="lazy"></div>
-  <div class="tile"><img src="images/lit-sculpture.jpg" alt="A faceted white sculpture lit in a mirrored vitrine" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/tilted-room.jpg" data-full="images/tilted-room.jpg" alt="Sitting on a blue cube in a tilted room, apparently holding a pose against gravity" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/nyhavn-wall.jpg" data-full="images/nyhavn-wall.jpg" alt="Leaning on a painted Nyhavn facade beside a yellow bicycle, with the floor standing in for a wall" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/mirror-room.jpg" data-full="images/mirror-room.jpg" alt="Endless reflections of a single figure in a mirrored room" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/light-lattice.jpg" data-full="images/light-lattice.jpg" alt="A lattice of glowing tubes receding into darkness overhead" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/chevron-vortex.jpg" data-full="images/chevron-vortex.jpg" alt="Chevron-striped panels and strings of lights folding into a tunnel" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/infinity-well.jpg" data-full="images/infinity-well.jpg" alt="A ladder dropping into a mirrored shaft with no visible bottom" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/lit-sculpture.jpg" data-full="images/lit-sculpture.jpg" alt="A faceted white sculpture lit in a mirrored vitrine" loading="lazy"></div>
 </div>
 ```

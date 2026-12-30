@@ -8,6 +8,7 @@
 
 <meta name="author" content="Jan Schlegel">
 <meta name="dcterms.date" content="2026-01-30">
+<meta name="description" content="Proper scoring rules measure how good a probabilistic forecast is, with examples on real data.">
 
 <title>A Primer on Proper Scoring Rules – Jan Schlegel</title>
 <style>
@@ -167,6 +168,16 @@ window.Quarto = {
 </script>
 
 <link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="A Primer on Proper Scoring Rules – Jan Schlegel">
+<meta property="og:description" content="Proper scoring rules measure how good a probabilistic forecast is, with examples on real data.">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="A Primer on Proper Scoring Rules – Jan Schlegel">
+<meta name="twitter:description" content="Proper scoring rules measure how good a probabilistic forecast is. This post covers the main ones and uses them to compare forecasts on real data and to train a model.">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -849,7 +860,7 @@ Table&nbsp;1: Average scores over 372 monthly forecasts. Lower is better in ever
 \end{aligned}
 \tag{3}\]</span></span></p>
 <p>The two terms of the CRPS turn into two forces. The first pulls every sample towards the observation, and the second pushes the samples apart. In code, this takes a few lines:</p>
-<div id="5dd50e51" class="cell" data-execution_count="5">
+<div id="dd519703" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> crps_gradient(x, y, spread<span class="op">=</span><span class="va">True</span>):</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Gradient of the ensemble CRPS, averaged over y."""</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    m <span class="op">=</span> <span class="bu">len</span>(x)</span>
@@ -1059,7 +1070,7 @@ $$
 
 We now implement the DM test and demonstrate it on simulated forecasts.
 
-::: {#3bf5437e .cell execution_count=8}
+::: {#685573da .cell execution_count=8}
 ``` {.python .cell-code}
 def diebold_mariano(scores_A, scores_B, h=1, harvey_correction=True):
     """
@@ -1301,7 +1312,7 @@ Winkler, Robert L, José Muñoz, José L Cervera, et al. 1996. <span>“Scoring 
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

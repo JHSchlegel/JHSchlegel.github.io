@@ -3,6 +3,8 @@ project:
   output-dir: "docs"
   resources:
     - research/
+    # Full-size photos are only referenced via data-full, so copy them explicitly.
+    - "photography/*/images/*"
   render:
     - "**/*.qmd"
     - "!quarto-handoff/**"
@@ -18,6 +20,11 @@ website:
   draft-mode: unlinked
   site-url: "https://jhschlegel.github.io"
   favicon: logo.png
+  # Link previews for LinkedIn, chat apps, etc.
+  description: "Jan Schlegel writes about statistics, probabilistic machine learning, and the occasional detour."
+  image: logo.png
+  open-graph: true
+  twitter-card: true
   navbar:
     logo: profile.jpg
     logo-alt: "Jan Schlegel"
@@ -46,6 +53,13 @@ website:
         href: https://github.com/JHSchlegel
       - icon: linkedin
         href: https://www.linkedin.com/in/jan-heinrich-schlegel/
+
+# Every shared link shows the logo, not the page's own card image.
+open-graph:
+  image: /logo.png
+twitter-card:
+  image: /logo.png
+  card-style: summary
 
 format:
   html:

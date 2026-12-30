@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Around Amsterdam: By Day and Night (Amsterdam, Haarlem & Utrecht · May 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Around Amsterdam: By Day and Night (Amsterdam, Haarlem & Utrecht · May 2026)."
 title: "Around Amsterdam: By Day and Night"
 subtitle: "Amsterdam, Haarlem & Utrecht · May 2026"
 categories:
@@ -7,7 +10,7 @@ categories:
   - Cityscape
   - Netherlands
 date: "2026-05-23"
-image: "images/great_crested_grebe.JPG"
+image: "images/thumbs/great_crested_grebe.jpg"
 pagetitle: "Around Amsterdam — Jan Schlegel"
 page-layout: full
 ---
@@ -20,18 +23,18 @@ page-layout: full
 
 <h2 class="jhs-album-section-title">By day</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/great_crested_grebe.JPG" alt="Great crested grebe with catch" loading="lazy"></div>
-  <div class="tile"><img src="images/canal_flowers.JPG" alt="Canal in bloom" loading="lazy"></div>
-  <div class="tile"><img src="images/windmill.JPG" alt="Windmill on the canal" loading="lazy"></div>
-  <div class="tile"><img src="images/prison_uni_sign.JPG" alt="Sign reading: this prison has the best escape plan" loading="lazy"></div>
-  <div class="tile"><img src="images/prison_uni_stairs.JPG" alt="Stairwell inside the old prison" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/great_crested_grebe.jpg" data-full="images/great_crested_grebe.JPG" alt="Great crested grebe with catch" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/canal_flowers.jpg" data-full="images/canal_flowers.JPG" alt="Canal in bloom" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/windmill.jpg" data-full="images/windmill.JPG" alt="Windmill on the canal" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/prison_uni_sign.jpg" data-full="images/prison_uni_sign.JPG" alt="Sign reading: this prison has the best escape plan" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/prison_uni_stairs.jpg" data-full="images/prison_uni_stairs.JPG" alt="Stairwell inside the old prison" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">By night</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/light_stairs.JPG" alt="Illuminated steps" loading="lazy"></div>
-  <div class="tile"><img src="images/night_tower.JPG" alt="A'DAM Tower at night" loading="lazy"></div>
-  <div class="tile"><img src="images/skyline.JPG" alt="Skyline at dusk" loading="lazy"></div>
-  <div class="tile"><img src="images/group_selfie.JPG" alt="The crew" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/light_stairs.jpg" data-full="images/light_stairs.JPG" alt="Illuminated steps" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/night_tower.jpg" data-full="images/night_tower.JPG" alt="A'DAM Tower at night" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/skyline.jpg" data-full="images/skyline.JPG" alt="Skyline at dusk" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/group_selfie.jpg" data-full="images/group_selfie.JPG" alt="The crew" loading="lazy"></div>
 </div>
 ```

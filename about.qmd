@@ -1,4 +1,7 @@
 ---
+description-meta: "About Jan Schlegel: statistician and quantitative analyst in Zurich. Education, experience, awards and skills."
+open-graph:
+  description: "About Jan Schlegel: statistician and quantitative analyst in Zurich. Education, experience, awards and skills."
 title: ""
 pagetitle: "About"
 page-layout: full
@@ -9,8 +12,8 @@ page-layout: full
   <img class="jhs-portrait" src="profile.jpg" alt="Jan Schlegel">
   <div>
     <h1>Hi, I'm Jan.</h1>
-    <p>A statistician and product manager based in Zurich. I recently completed my
-    Master's in Statistics at ETH Zurich, specializing in probabilistic AI,
+    <p>A statistician and quantitative analyst based in Zurich. I hold an
+    M.Sc. in Statistics from ETH Zurich and have a background in quantitative finance. At ETH, I specialized in probabilistic AI,
     high-dimensional statistics, and causality. My work focuses on understanding and
     improving how machine learning systems make decisions — from interpreting generative
     models to building robust methods for high-stakes applications like climate
@@ -21,8 +24,45 @@ page-layout: full
 <div class="jhs-section">
 
 <p style="border-left:3px solid var(--bs-primary); padding:2px 0 2px 20px; font-size:1.02rem; color:color-mix(in srgb,var(--bs-body-color) 72%,transparent);">
-When I'm not working on difficult (for me) problems, you'll find me cycling, taking pictures of nature's beauty, running, in the gym, building PCs, or getting lost — intentionally — in GeoGuessr.
+When I'm not working on difficult (for me) problems, you'll find me cycling, taking pictures of nature's beauty, running, swimming, in the gym, reading, building PCs, or getting lost — intentionally — in GeoGuessr.
 </p>
+
+<!-- ===================== EXPERIENCE ===================== -->
+<h2>Experience</h2>
+<div class="jhs-timeline">
+  <div class="jhs-entry">
+    <div class="jhs-period">Oct 2025 – Present</div>
+    <h3>Quantitative Analyst, Assistant Vice President</h3>
+    <div class="jhs-org">Swiss Re · Agriculture, Weather &amp; Parametric</div>
+    <div class="jhs-place">Zurich, Switzerland</div>
+    <ul>
+      <li>Price weather derivatives and build quantitative models for portfolio hedging</li>
+      <li>Develop high-dimensional portfolio optimization methods as well as scenario and sensitivity analyses that inform strategic portfolio steering</li>
+      <li>Lead AI innovation projects that support data-driven decisions</li>
+      <li>Bridge senior stakeholders and developers, turning business priorities into clear deliverables</li>
+    </ul>
+  </div>
+  <div class="jhs-entry">
+    <div class="jhs-period">Feb 2026 – Dec 2026</div>
+    <h3>Rotation – Portfolio Analytics</h3>
+    <div class="jhs-org">Swiss Re · P&amp;C Re Underwriting Strategy</div>
+    <div class="jhs-place">Zurich, Switzerland</div>
+    <ul>
+      <li>Performed quantitative analyses and built apps to steer multi-billion P&amp;C Re portfolios</li>
+      <li>Automated repetitive tasks and built distributed data pipelines for large financial datasets</li>
+    </ul>
+  </div>
+  <div class="jhs-entry">
+    <div class="jhs-period">Feb 2023 – Aug 2023</div>
+    <h3>Biostatistics Research Assistant</h3>
+    <div class="jhs-org">University of Zurich (EBPI)</div>
+    <div class="jhs-place">Zurich, Switzerland</div>
+    <ul>
+      <li>Contributed to data and code management and reproducible statistical workflows for a COVID-19 cohort study published in <em>Nature Communications</em></li>
+      <li>Applied statistical modelling techniques to complex longitudinal datasets and presented the results to principal investigators and the research team</li>
+    </ul>
+  </div>
+</div>
 
 <!-- ===================== EDUCATION ===================== -->
 <h2>Education</h2>
@@ -51,31 +91,20 @@ When I'm not working on difficult (for me) problems, you'll find me cycling, tak
   </div>
 </div>
 
-<!-- ===================== EXPERIENCE ===================== -->
-<h2>Experience</h2>
+<!-- ===================== AWARDS ===================== -->
+<h2>Awards</h2>
 <div class="jhs-timeline">
   <div class="jhs-entry">
-    <div class="jhs-period">Oct 2025 – Present</div>
-    <h3>Product Manager – Quantitative Modelling</h3>
-    <div class="jhs-org">Swiss Re</div>
-    <div class="jhs-place">Zurich, Switzerland</div>
-    <ul>
-      <li>Developed robust high-dimensional covariance estimation methods and portfolio optimization techniques for Agriculture reinsurance, with applicability across multiple reinsurance contexts</li>
-      <li>Drive quantitative steering initiatives across product lines, providing portfolio modelling insights to underwriters and senior management</li>
-      <li>Currently on a part-time rotation in P&amp;C Re Underwriting Strategy</li>
-      <li>Spearhead innovation projects in causal machine learning and probabilistic forecasting</li>
-    </ul>
+    <div class="jhs-period">May 2026</div>
+    <h3>Willi Studer Prize</h3>
+    <div class="jhs-org">ETH Zurich</div>
+    <div style="margin-top:.5rem; color:color-mix(in srgb,var(--bs-body-color) 80%,transparent);">Awarded to the best-graduating student of the M.Sc. Statistics programme at ETH Zurich.</div>
   </div>
-  <div class="jhs-entry">
-    <div class="jhs-period">Feb 2023 – Aug 2023</div>
-    <h3>Biostatistics Research Assistant</h3>
-    <div class="jhs-org">University of Zurich (EBPI)</div>
-    <div class="jhs-place">Zurich, Switzerland</div>
-    <ul>
-      <li>Contributed to data and code management and reproducible statistical workflows for a COVID-19 cohort study published in <em>Nature Communications</em></li>
-      <li>Applied statistical modelling techniques to complex longitudinal datasets and presented the results to principal investigators and the research team</li>
-    </ul>
-  </div>
+</div>
+
+<!-- ===================== ADDITIONAL EXPERIENCE ===================== -->
+<h2>Additional experience</h2>
+<div class="jhs-timeline">
   <div class="jhs-entry">
     <div class="jhs-period">Jul 2021 – Nov 2021</div>
     <h3>Accountant (Military Service)</h3>
@@ -95,30 +124,6 @@ When I'm not working on difficult (for me) problems, you'll find me cycling, tak
       <li>Led twice-weekly tutorials covering Analysis and Linear Algebra for groups of up to 30 students</li>
     </ul>
   </div>
-</div>
-
-<!-- ===================== AWARDS ===================== -->
-<h2>Awards</h2>
-<div class="jhs-timeline">
-  <div class="jhs-entry">
-    <div class="jhs-period">May 2026</div>
-    <h3>Willi Studer Prize</h3>
-    <div class="jhs-org">ETH Zurich</div>
-    <div style="margin-top:.5rem; color:color-mix(in srgb,var(--bs-body-color) 80%,transparent);">Awarded to the best-graduating student of the M.Sc. Statistics programme at ETH Zurich.</div>
-  </div>
-</div>
-
-<!-- ===================== RESEARCH INTERESTS ===================== -->
-<h2>Research interests</h2>
-<div class="jhs-interests">
-  <div class="jhs-interest">Probabilistic &amp; Bayesian ML</div>
-  <div class="jhs-interest">High-dimensional statistics</div>
-  <div class="jhs-interest">Causal inference</div>
-  <div class="jhs-interest">Mechanistic interpretability</div>
-  <div class="jhs-interest">Distributional robustness</div>
-  <div class="jhs-interest">Generative models</div>
-  <div class="jhs-interest">Quantitative finance &amp; risk</div>
-  <div class="jhs-interest">Climate downscaling</div>
 </div>
 
 <!-- ===================== SKILLS ===================== -->

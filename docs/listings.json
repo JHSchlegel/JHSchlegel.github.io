@@ -1,5 +1,18 @@
 [
   {
+    "listing": "/photography.html",
+    "items": [
+      "/photography/09-11-2026_london/index.html",
+      "/photography/13-09-2026_copenhagen/index.html",
+      "/photography/15-08-2026_rapperswil/index.html",
+      "/photography/12-07-2026_parenzana/index.html",
+      "/photography/23-05-2026_amsterdam/index.html",
+      "/photography/14-05-2026_uznach/index.html",
+      "/photography/01-05-2026_greifensee/index.html",
+      "/photography/11-04-2026_birds/index.html"
+    ]
+  },
+  {
     "listing": "/index.html",
     "items": [
       "/posts/15-11-2026_mechinterp-diffusion/index.html",
@@ -14,19 +27,6 @@
       "/posts/11-03-2026_cf-tiny-subspaces/index.html",
       "/posts/07-02-2025_portfolio-var/index.html",
       "/posts/17-02-2026_ml4hc-pneumonia/index.html"
-    ]
-  },
-  {
-    "listing": "/photography.html",
-    "items": [
-      "/photography/09-11-2026_london/index.html",
-      "/photography/13-09-2026_copenhagen/index.html",
-      "/photography/15-08-2026_rapperswil/index.html",
-      "/photography/12-07-2026_parenzana/index.html",
-      "/photography/23-05-2026_amsterdam/index.html",
-      "/photography/14-05-2026_uznach/index.html",
-      "/photography/01-05-2026_greifensee/index.html",
-      "/photography/11-04-2026_birds/index.html"
     ]
   }
 ]

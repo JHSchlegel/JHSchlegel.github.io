@@ -6,6 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="Blog by Jan Schlegel on statistics, probabilistic machine learning, and the occasional detour.">
 
 <title>Blog – Jan Schlegel</title>
 <style>
@@ -108,6 +109,15 @@ ul.task-list li input[type="checkbox"] {
 
 
 <link rel="stylesheet" href="custom.css">
+<meta property="og:title" content="Blog">
+<meta property="og:description" content="Blog by Jan Schlegel on statistics, probabilistic machine learning, and the occasional detour.">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="Blog">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -358,8 +368,8 @@ ul.task-list li input[type="checkbox"] {
   <img class="jhs-portrait" src="profile.jpg" alt="Jan Schlegel">
   <div>
     
-    <p>I'm Jan — a statistician and technical product manager in agricultural reinsurance based in Zurich. I recently
-    completed my M.Sc. in Statistics at ETH Zurich, working on probabilistic AI,
+    <p>I'm Jan — a statistician and quantitative analyst in agriculture and weather reinsurance based in Zurich. I hold an
+    M.Sc. in Statistics from ETH Zurich and have a background in quantitative finance. At ETH, I worked on probabilistic AI,
     high-dimensional statistics, and causality. 
     
     This is where I write about my projects, ideas, and whatever else I find interesting outside of work.</p>
@@ -512,7 +522,7 @@ Jan 16, 2026
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="4" data-categories="U3RhdGlzdGljcyUyQ01hY2hpbmUlMjBMZWFybmluZw==" data-listing-date-sort="1769727600000" data-listing-file-modified-sort="1798582253442" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6570">
+<div class="g-col-1" data-index="4" data-categories="U3RhdGlzdGljcyUyQ01hY2hpbmUlMjBMZWFybmluZw==" data-listing-date-sort="1769727600000" data-listing-file-modified-sort="1798594900449" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="33" data-listing-word-count-sort="6570">
 <a href="./posts/30-01-2026_proper-scoring-rules/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -838,7 +848,7 @@ Feb 17, 2026
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

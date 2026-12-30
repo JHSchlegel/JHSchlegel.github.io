@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-05-23">
+<meta name="description" content="Photo album by Jan Schlegel: Around Amsterdam: By Day and Night (Amsterdam, Haarlem &amp; Utrecht · May 2026).">
 
 <title>Around Amsterdam — Jan Schlegel – Jan Schlegel</title>
 <style>
@@ -83,6 +84,16 @@ ul.task-list li input[type="checkbox"] {
 
 
 <link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="Around Amsterdam — Jan Schlegel">
+<meta property="og:description" content="Photo album by Jan Schlegel: Around Amsterdam: By Day and Night (Amsterdam, Haarlem &amp; Utrecht · May 2026).">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="Around Amsterdam — Jan Schlegel">
+<meta name="twitter:description" content="Amsterdam, Haarlem &amp; Utrecht · May 2026">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -365,19 +376,19 @@ ul.task-list li input[type="checkbox"] {
 
 <h2 class="jhs-album-section-title anchored">By day</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/great_crested_grebe.JPG" alt="Great crested grebe with catch" loading="lazy"></div>
-  <div class="tile"><img src="images/canal_flowers.JPG" alt="Canal in bloom" loading="lazy"></div>
-  <div class="tile"><img src="images/windmill.JPG" alt="Windmill on the canal" loading="lazy"></div>
-  <div class="tile"><img src="images/prison_uni_sign.JPG" alt="Sign reading: this prison has the best escape plan" loading="lazy"></div>
-  <div class="tile"><img src="images/prison_uni_stairs.JPG" alt="Stairwell inside the old prison" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/great_crested_grebe.jpg" data-full="images/great_crested_grebe.JPG" alt="Great crested grebe with catch" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/canal_flowers.jpg" data-full="images/canal_flowers.JPG" alt="Canal in bloom" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/windmill.jpg" data-full="images/windmill.JPG" alt="Windmill on the canal" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/prison_uni_sign.jpg" data-full="images/prison_uni_sign.JPG" alt="Sign reading: this prison has the best escape plan" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/prison_uni_stairs.jpg" data-full="images/prison_uni_stairs.JPG" alt="Stairwell inside the old prison" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title anchored">By night</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/light_stairs.JPG" alt="Illuminated steps" loading="lazy"></div>
-  <div class="tile"><img src="images/night_tower.JPG" alt="A'DAM Tower at night" loading="lazy"></div>
-  <div class="tile"><img src="images/skyline.JPG" alt="Skyline at dusk" loading="lazy"></div>
-  <div class="tile"><img src="images/group_selfie.JPG" alt="The crew" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/light_stairs.jpg" data-full="images/light_stairs.JPG" alt="Illuminated steps" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/night_tower.jpg" data-full="images/night_tower.JPG" alt="A'DAM Tower at night" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/skyline.jpg" data-full="images/skyline.JPG" alt="Skyline at dusk" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/group_selfie.jpg" data-full="images/group_selfie.JPG" alt="The crew" loading="lazy"></div>
 </div>
 
 
@@ -472,7 +483,7 @@ ul.task-list li input[type="checkbox"] {
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

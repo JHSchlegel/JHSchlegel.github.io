@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo albums by Jan Schlegel: travel, birds, insects and landscapes."
+open-graph:
+  description: "Photo albums by Jan Schlegel: travel, birds, insects and landscapes."
 title: ""
 pagetitle: "Photography"
 listing:

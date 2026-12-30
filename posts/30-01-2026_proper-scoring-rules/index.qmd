@@ -1,4 +1,7 @@
 ---
+description-meta: "Proper scoring rules measure how good a probabilistic forecast is, with examples on real data."
+open-graph:
+  description: "Proper scoring rules measure how good a probabilistic forecast is, with examples on real data."
 title: "A Primer on Proper Scoring Rules"
 categories:
   - Statistics

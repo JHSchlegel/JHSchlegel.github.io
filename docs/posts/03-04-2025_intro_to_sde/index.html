@@ -168,6 +168,16 @@ window.Quarto = {
 </script>
 
 <link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="An Introduction to Stochastic Differential Equations – Jan Schlegel">
+<meta property="og:description" content="From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time.">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="An Introduction to Stochastic Differential Equations – Jan Schlegel">
+<meta name="twitter:description" content="From Brownian motion and Itô calculus to solving and simulating SDEs, and how their distributions evolve over time.">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -1152,7 +1162,7 @@ Figure&nbsp;12: Ornstein-Uhlenbeck paths from three starting points, with <span 
 </div>
 </div>
 <p><span class="citation" data-cites="higham2001">Higham (<a href="#ref-higham2001" role="doc-biblioref">2001</a>)</span> is a very readable introduction to this method. In Python it is a short loop. Here it simulates the Ornstein-Uhlenbeck process from above:</p>
-<div id="437f898a" class="cell" data-execution_count="14">
+<div id="e706941f" class="cell" data-execution_count="14">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -1576,7 +1586,7 @@ Vasicek, Oldrich. 1977. <span>“An Equilibrium Characterization of the Term Str
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

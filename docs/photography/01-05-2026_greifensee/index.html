@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-05-01">
+<meta name="description" content="Photo album by Jan Schlegel: Greifensee in Spring (Uster · May 2026).">
 
 <title>Greifensee in Spring — Jan Schlegel – Jan Schlegel</title>
 <style>
@@ -83,6 +84,16 @@ ul.task-list li input[type="checkbox"] {
 
 
 <link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="Greifensee in Spring — Jan Schlegel">
+<meta property="og:description" content="Photo album by Jan Schlegel: Greifensee in Spring (Uster · May 2026).">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="Greifensee in Spring — Jan Schlegel">
+<meta name="twitter:description" content="Uster · May 2026">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -366,23 +377,23 @@ ul.task-list li input[type="checkbox"] {
 
 <h2 class="jhs-album-section-title anchored">On the water</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/schwan.JPG" alt="Swan on the Greifensee" loading="lazy"></div>
-  <div class="tile"><img src="images/blässhuhn.JPG" alt="Coot on the Greifensee" loading="lazy"></div>
-  <div class="tile"><img src="images/drachen.JPG" alt="Drachen, Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/schwan.jpg" data-full="images/schwan.JPG" alt="Swan on the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/blässhuhn.jpg" data-full="images/blässhuhn.JPG" alt="Coot on the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/drachen.jpg" data-full="images/drachen.JPG" alt="Drachen, Greifensee" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title anchored">Around Uster</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/gasse.JPG" alt="Alley in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/gemeinde.JPG" alt="Municipal building in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/towers.JPG" alt="Towers in Uster" loading="lazy"></div>
-  <div class="tile"><img src="images/lantern.JPG" alt="Street lantern at dusk" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/gasse.jpg" data-full="images/gasse.JPG" alt="Alley in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/gemeinde.jpg" data-full="images/gemeinde.JPG" alt="Municipal building in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/towers.jpg" data-full="images/towers.JPG" alt="Towers in Uster" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/lantern.jpg" data-full="images/lantern.JPG" alt="Street lantern at dusk" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title anchored">Last light</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/skyline.JPG" alt="Uster skyline in the evening" loading="lazy"></div>
-  <div class="tile"><img src="images/sunset.JPG" alt="Sunset over the Greifensee" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/skyline.jpg" data-full="images/skyline.JPG" alt="Uster skyline in the evening" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/sunset.jpg" data-full="images/sunset.JPG" alt="Sunset over the Greifensee" loading="lazy"></div>
 </div>
 
 
@@ -477,7 +488,7 @@ ul.task-list li input[type="checkbox"] {
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

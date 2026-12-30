@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="dcterms.date" content="2026-08-15">
+<meta name="description" content="Photo album by Jan Schlegel: Shorebirds at the Holzsteg (Rapperswil · August 2026).">
 
 <title>Shorebirds at the Holzsteg — Jan Schlegel – Jan Schlegel</title>
 <style>
@@ -83,6 +84,16 @@ ul.task-list li input[type="checkbox"] {
 
 
 <link rel="stylesheet" href="../../custom.css">
+<meta property="og:title" content="Shorebirds at the Holzsteg — Jan Schlegel">
+<meta property="og:description" content="Photo album by Jan Schlegel: Shorebirds at the Holzsteg (Rapperswil · August 2026).">
+<meta property="og:image" content="https://jhschlegel.github.io/logo.png">
+<meta property="og:site_name" content="Jan Schlegel">
+<meta property="og:image:height" content="256">
+<meta property="og:image:width" content="256">
+<meta name="twitter:title" content="Shorebirds at the Holzsteg — Jan Schlegel">
+<meta name="twitter:description" content="Rapperswil · August 2026">
+<meta name="twitter:image" content="https://jhschlegel.github.io/logo.png">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
@@ -367,24 +378,24 @@ ul.task-list li input[type="checkbox"] {
 
 <h2 class="jhs-album-section-title anchored">Waders on migration</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/wood-sandpiper-1.jpg" alt="A wood sandpiper leaning forward to feed in the shallows" loading="lazy"></div>
-  <div class="tile"><img src="images/wood-sandpiper-2.jpg" alt="A wood sandpiper pausing between algae-covered stones" loading="lazy"></div>
-  <div class="tile"><img src="images/spotted-redshank-1.jpg" alt="A spotted redshank stretching its wings while standing on one leg" loading="lazy"></div>
-  <div class="tile"><img src="images/spotted-redshank-2.jpg" alt="A spotted redshank wading with its reflection in calm water" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/wood-sandpiper-1.jpg" data-full="images/wood-sandpiper-1.jpg" alt="A wood sandpiper leaning forward to feed in the shallows" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/wood-sandpiper-2.jpg" data-full="images/wood-sandpiper-2.jpg" alt="A wood sandpiper pausing between algae-covered stones" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/spotted-redshank-1.jpg" data-full="images/spotted-redshank-1.jpg" alt="A spotted redshank stretching its wings while standing on one leg" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/spotted-redshank-2.jpg" data-full="images/spotted-redshank-2.jpg" alt="A spotted redshank wading with its reflection in calm water" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title anchored">Along the shore</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/white-wagtail.jpg" alt="A juvenile white wagtail striding across the wet shore past a stray feather" loading="lazy"></div>
-  <div class="tile"><img src="images/mallard-1.jpg" alt="A female mallard scratching itself while balancing on a rock" loading="lazy"></div>
-  <div class="tile"><img src="images/mallard-2.jpg" alt="A female mallard on the pebbled shore" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/white-wagtail.jpg" data-full="images/white-wagtail.jpg" alt="A juvenile white wagtail striding across the wet shore past a stray feather" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/mallard-1.jpg" data-full="images/mallard-1.jpg" alt="A female mallard scratching itself while balancing on a rock" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/mallard-2.jpg" data-full="images/mallard-2.jpg" alt="A female mallard on the pebbled shore" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title anchored">On the lake</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/common-tern.jpg" alt="A common tern perched on a rusty iron bar above the water" loading="lazy"></div>
-  <div class="tile"><img src="images/black-headed-gull.jpg" alt="A black-headed gull in winter plumage mirrored in the shallow water" loading="lazy"></div>
-  <div class="tile"><img src="images/mute-swans.jpg" alt="A flock of mute swans resting among drifts of moulted feathers" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/common-tern.jpg" data-full="images/common-tern.jpg" alt="A common tern perched on a rusty iron bar above the water" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/black-headed-gull.jpg" data-full="images/black-headed-gull.jpg" alt="A black-headed gull in winter plumage mirrored in the shallow water" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/mute-swans.jpg" data-full="images/mute-swans.jpg" alt="A flock of mute swans resting among drifts of moulted feathers" loading="lazy"></div>
 </div>
 
 
@@ -479,7 +490,7 @@ ul.task-list li input[type="checkbox"] {
     function show(i) {
       current = (i + items.length) % items.length;
       var img = items[current];
-      imgEl.src = img.currentSrc || img.src;
+      imgEl.src = img.dataset.full || img.currentSrc || img.src;
       var alt = img.getAttribute("alt") || "";
       imgEl.alt = alt;
       capEl.textContent = alt;

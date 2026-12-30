@@ -1,4 +1,7 @@
 ---
+description-meta: "Photo album by Jan Schlegel: Macro Wonders of Uznach (Uznach · May 2026)."
+open-graph:
+  description: "Photo album by Jan Schlegel: Macro Wonders of Uznach (Uznach · May 2026)."
 title: "Macro Wonders of Uznach"
 subtitle: "Uznach · May 2026"
 categories:
@@ -7,7 +10,7 @@ categories:
   - Nature
   - Uznach
 date: "2026-05-14"
-image: "images/macro_fly_3.JPG"
+image: "images/thumbs/macro_fly_3.jpg"
 pagetitle: "Macro Wonders of Uznach — Jan Schlegel"
 page-layout: full
 ---
@@ -21,18 +24,18 @@ page-layout: full
 
 <h2 class="jhs-album-section-title">Macro</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/macro_fly_3.JPG" alt="A long-legged fly resting on a green leaf, wings spread" loading="lazy"></div>
-  <div class="tile"><img src="images/fly_macro.JPG" alt="A fly resting on a cluster of small white wayfaring-tree flowers" loading="lazy"></div>
-  <div class="tile"><img src="images/fly_macro_2.JPG" alt="A fly feeding among clusters of white blossom" loading="lazy"></div>
-  <div class="tile"><img src="images/dragonfly.JPG" alt="A slender, long-legged insect perched among small white wildflowers" loading="lazy"></div>
-  <div class="tile"><img src="images/flower_macro.JPG" alt="Close-up of a yellow iris flower with dew drops on its petals" loading="lazy"></div>
-  <div class="tile"><img src="images/macro_dying_wasp.JPG" alt="An insect entangled in a fine thread of spider silk, wings spread, suspended in mid-air" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/macro_fly_3.jpg" data-full="images/macro_fly_3.JPG" alt="A long-legged fly resting on a green leaf, wings spread" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/fly_macro.jpg" data-full="images/fly_macro.JPG" alt="A fly resting on a cluster of small white wayfaring-tree flowers" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/fly_macro_2.jpg" data-full="images/fly_macro_2.JPG" alt="A fly feeding among clusters of white blossom" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/dragonfly.jpg" data-full="images/dragonfly.JPG" alt="A slender, long-legged insect perched among small white wildflowers" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/flower_macro.jpg" data-full="images/flower_macro.JPG" alt="Close-up of a yellow iris flower with dew drops on its petals" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/macro_dying_wasp.jpg" data-full="images/macro_dying_wasp.JPG" alt="An insect entangled in a fine thread of spider silk, wings spread, suspended in mid-air" loading="lazy"></div>
 </div>
 
 <h2 class="jhs-album-section-title">Pond wildlife</h2>
 <div class="jhs-album-grid">
-  <div class="tile"><img src="images/duck_family.JPG" alt="A family of geese with several fluffy goslings standing in grass" loading="lazy"></div>
-  <div class="tile"><img src="images/duck_family_swimming.JPG" alt="A goose family swimming together among reeds in a pond" loading="lazy"></div>
-  <div class="tile"><img src="images/frog_side.JPG" alt="A green frog floating at the water's surface" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/duck_family.jpg" data-full="images/duck_family.JPG" alt="A family of geese with several fluffy goslings standing in grass" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/duck_family_swimming.jpg" data-full="images/duck_family_swimming.JPG" alt="A goose family swimming together among reeds in a pond" loading="lazy"></div>
+  <div class="tile"><img src="images/thumbs/frog_side.jpg" data-full="images/frog_side.JPG" alt="A green frog floating at the water's surface" loading="lazy"></div>
 </div>
 ```
