@@ -27,7 +27,7 @@ Type "a portrait of a stoic Roman emperor, profile view" into Stable Diffusion a
 
 These are the questions of *mechanistic interpretability*: rather than studying input-output behaviour, we try to reverse-engineer a network's internal representations into concepts a human can understand [@bereska2024mechanisticinterpretabilityaisafety]. For large language models this programme has made real progress over the last few years, mostly thanks to **sparse autoencoders (SAEs)** [@bricken2023monosemanticity; @templeton2024scaling; @cunningham2023sparseautoencodershighlyinterpretable] and, more recently, **sparse feature circuits** [@marks2025sparsefeaturecircuitsdiscovering]. Diffusion models are a harder target. They are multimodal, high-dimensional, and, most importantly, *iterative*: the same U-Net is applied over and over, and anything it computes at one step becomes part of the input at the next.
 
-My master's thesis at ETH Zurich, supervised by Prof. Julia Vogt and advised by Moritz Vandenhirtz and Alice Bizeul, tries to take this programme to Stable Diffusion v2.1 [@rombach2022highresolutionimagesynthesislatent]. In short, I:
+For my master's thesis, I tried this out on Stable Diffusion v2.1 [@rombach2022highresolutionimagesynthesislatent]. In short, I:
 
 1. trained SAEs on two cross-attention blocks of SD v2.1 and used them to show, through **time-stratified interventions**, that the generative process follows a clear temporal hierarchy: composition and style early, refinement and blending in the middle, texture at the end;
 2. found that features learned on $512\times512$ generations **transfer to $768\times768$** without any retraining, both for reconstruction and for steering;
