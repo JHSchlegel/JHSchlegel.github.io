@@ -83,3 +83,6 @@ format:
       - theme-icon.js
       - lightbox.js
       - math-fit.js
+      # GoatCounter visitor statistics (it ignores localhost, so previews are not counted).
+      - text: |
+          <script data-goatcounter="https://jhschlegel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
